@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voxent — Voice Assistant</title>
+    <style>
+        :root {
+            --bg: #ffffff;
+            --bg-subtle: #f4f4f5;
+            --fg: #09090b;
+            --muted: #71717a;
+            --border: #e4e4e7;
+            --primary: #09090b;
+            --primary-fg: #fafafa;
+            --accent: #0ea5e9;
+        }
+        html.dark {
+            --bg: #09090b;
+            --bg-subtle: #18181b;
+            --fg: #fafafa;
+            --muted: #a1a1aa;
+            --border: #27272a;
+            --primary: #fafafa;
+            --primary-fg: #09090b;
+            --accent: #38bdf8;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--fg);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            transition: background-color 0.25s ease, color 0.25s ease;
+        }
+        .navbar {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 32px;
+            border-bottom: 1px solid var(--border);
+        }
+        .brand { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; }
+        .brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+        .nav-actions { display: flex; align-items: center; gap: 10px; }
+        .btn {
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--bg-subtle);
+            color: var(--fg);
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+        .main {
+            position: relative;
+            z-index: 10;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 32px 24px;
+            text-align: center;
+        }
+        .shape-grid-bg {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden;
+        }
+        .shape-grid-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            display: block;
+            transform-origin: 0 0;
+        }
+        .orb-wrap {
+            width: 240px;
+            height: 240px;
+            position: relative;
+            margin-bottom: 16px;
+        }
+        .crystalized-ball {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+        h1 { margin: 0 0 8px; font-size: 32px; }
+        p { margin: 0 0 24px; color: var(--muted); max-width: 460px; }
+        .status-pill {
+            padding: 8px 16px;
+            border-radius: 9999px;
+            border: 1px solid var(--border);
+            background: var(--bg-subtle);
+            font-size: 13px;
+            color: var(--muted);
+            margin-top: 24px;
+        }
+
+        /* Voice-Only Prompt & Gemini Response Box */
+        .voice-prompt-card {
+            width: 100%;
+            max-width: 640px;
+            margin-top: 24px;
+            padding: 18px 20px;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            background: var(--bg-subtle);
+            text-align: left;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .vp-label {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--muted);
+        }
+        .vp-transcript {
+            min-height: 24px;
+            font-size: 15px;
+            line-height: 1.5;
+            color: var(--fg);
+        }
+        .vp-transcript.empty { color: var(--muted); font-style: italic; }
+        .vp-divider { height: 1px; background: var(--border); }
+        .vp-response {
+            min-height: 32px;
+            font-size: 14px;
+            line-height: 1.6;
+            color: var(--fg);
+            white-space: pre-wrap;
+        }
+        .vp-response.empty { color: var(--muted); }
+
+        /* VoicePill */
+        .voice-pill {
+            --vp-accent: var(--primary-fg);
+            --vp-icon: var(--muted);
+            --vp-bg: var(--primary);
+            --vp-size: 48px;
+            --vp-radius: 24px;
+            --vp-reach: 10px;
+            --vp-extra: 134px;
+            --vp-clock-w: 44px;
+            --vp-wave-w: 90px;
+            --vp-slide: 0px;
+            --vp-cancel: 0;
+            --vp-stop: 15px;
+            --vp-time-size: 13px;
+            --vp-open: 200ms;
+            --vp-press: 0.95;
+            --vp-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
+            position: relative;
+            display: inline-grid;
+            place-items: center;
+            isolation: isolate;
+            width: var(--vp-size);
+            height: var(--vp-size);
+            margin: 0;
+            padding: 0;
+            border: 0;
+            border-radius: var(--vp-radius);
+            background: transparent;
+            color: var(--vp-icon);
+            font-family: inherit;
+            cursor: pointer;
+            outline: none;
+            user-select: none;
+            touch-action: none;
+            transition: transform 160ms var(--vp-ease-out), color 150ms ease;
+        }
+        .voice-pill[data-state='listening'] {
+            z-index: 1;
+            color: var(--vp-accent);
+            transform: translateX(calc((var(--vp-reach) + var(--vp-extra)) / 2));
+        }
+        .voice-pill[data-pressed] { transform: scale(var(--vp-press)); }
+        .voice-pill[data-state='listening'][data-pressed] {
+            transform: translateX(calc((var(--vp-reach) + var(--vp-extra)) / 2)) scale(var(--vp-press));
+        }
+        .voice-pill__capsule {
+            position: absolute;
+            inset: 0 0 0 calc(-1 * (var(--vp-reach) + var(--vp-extra)));
+            border-radius: var(--vp-radius);
+            background: var(--vp-bg);
+            clip-path: inset(0 0 0 calc(var(--vp-reach) + var(--vp-extra)) round var(--vp-radius));
+            pointer-events: none;
+            transition: clip-path var(--vp-open) var(--vp-ease-out), background-color 150ms ease;
+        }
+        .voice-pill[data-state='listening'] .voice-pill__capsule {
+            clip-path: inset(0 0 round var(--vp-radius));
+        }
+        .voice-pill__time {
+            position: absolute; top: 0; bottom: 0; right: 100%;
+            display: grid; place-items: center; width: var(--vp-clock-w);
+            color: var(--vp-accent); font-size: var(--vp-time-size); font-weight: 500;
+            font-variant-numeric: tabular-nums; line-height: 1;
+            opacity: 0; filter: blur(2px); transform: translateX(var(--vp-slide)); pointer-events: none;
+            transition: opacity 200ms ease, filter 200ms ease, transform 240ms var(--vp-ease-out);
+        }
+        .voice-pill[data-state='listening'] .voice-pill__time { opacity: calc(1 - var(--vp-cancel)); filter: blur(0); }
+        .voice-pill__wave {
+            position: absolute; top: 18%; right: calc(100% + var(--vp-clock-w));
+            width: var(--vp-wave-w); height: 64%;
+            opacity: 0; filter: blur(2px); transform: translateX(var(--vp-slide)); pointer-events: none;
+            transition: opacity 200ms ease, filter 200ms ease, transform 240ms var(--vp-ease-out);
+        }
+        .voice-pill[data-state='listening'] .voice-pill__wave { opacity: calc(1 - var(--vp-cancel)); filter: blur(0); }
+        .voice-pill__cancel {
+            position: absolute; top: 0; bottom: 0; right: 100%;
+            display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+            width: var(--vp-extra); color: var(--vp-accent); font-size: var(--vp-time-size); font-weight: 500;
+            opacity: var(--vp-cancel); pointer-events: none;
+        }
+        .voice-pill__glyph {
+            position: relative; display: grid; place-items: center;
+            width: var(--vp-size); height: var(--vp-size);
+            transform: translateX(var(--vp-slide)); transition: transform 240ms var(--vp-ease-out);
+        }
+        .voice-pill__glyph > * {
+            grid-area: 1 / 1;
+            transition: opacity 200ms ease, filter 200ms ease, transform 200ms var(--vp-ease-out);
+        }
+        .voice-pill__mic { display: inline-flex; color: var(--primary-fg); }
+        .voice-pill__stop {
+            width: var(--vp-stop); height: var(--vp-stop); border-radius: 22%;
+            background: currentColor; opacity: 0; filter: blur(2px); transform: scale(0.6);
+        }
+        .voice-pill[data-state='listening'] .voice-pill__mic { opacity: 0; filter: blur(2px); transform: scale(0.7); }
+        .voice-pill[data-state='listening'] .voice-pill__stop { opacity: 1; filter: blur(0); transform: scale(1); }
+    </style>
+</head>
+<body>
+    <div id="shapeGridBg" class="shape-grid-bg" aria-hidden="true">
+        <canvas id="shapeGridCanvas" class="shape-grid-canvas"></canvas>
+    </div>
+    <header class="navbar">
+        <div class="brand">
+            <span class="brand-dot"></span>
+            <span>Voxent</span>
+        </div>
+        <div class="nav-actions">
+            <button id="themeToggle" class="btn" type="button">☀️ Light</button>
+            <a href="index.html" class="btn" style="text-decoration: none;">Back</a>
+        </div>
+    </header>
+    <main class="main">
+        <div class="orb-wrap">
+            <div id="crystalBall" class="crystalized-ball"></div>
+        </div>
+        <h1 id="welcomeHeading">Welcome to Voxent</h1>
+        <p>Your voice assistant session is initialized and ready. Tap or hold the mic to speak.</p>
+
+        <button type="button" id="voicePill" class="voice-pill" aria-label="Dictate" aria-pressed="false" data-state="idle">
+            <span class="voice-pill__capsule" aria-hidden="true"></span>
+            <canvas id="voiceWave" class="voice-pill__wave" aria-hidden="true"></canvas>
+            <span class="voice-pill__cancel" aria-hidden="true">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                <span>Cancel</span>
+            </span>
+            <span id="voiceTime" class="voice-pill__time" aria-hidden="true">0:00</span>
+            <span class="voice-pill__glyph">
+                <span class="voice-pill__mic">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+                </span>
+                <span class="voice-pill__stop" aria-hidden="true"></span>
+            </span>
+        </button>
+
+        <div id="sessionStatus" class="status-pill">Session active • Disposable key loaded in memory</div>
+
+        <section class="voice-prompt-card" aria-label="Voice Prompt and Gemini Response">
+            <div>
+                <div class="vp-label">You Said (Voice Only)</div>
+                <div id="voiceTranscript" class="vp-transcript empty">Tap the mic and speak...</div>
+            </div>
+            <div class="vp-divider"></div>
+            <div>
+                <div class="vp-label">Gemini Response</div>
+                <div id="geminiResponse" class="vp-response empty">Waiting for your voice prompt...</div>
+            </div>
+        </section>
+    </main>
+    <script>
+        const htmlEl = document.documentElement;
+        const themeToggle = document.getElementById("themeToggle");
+        function updateTheme() {
+            const isDark = htmlEl.classList.contains("dark");
+            themeToggle.textContent = isDark ? "☀️ Light" : "🌙 Dark";
+        }
+        themeToggle.addEventListener("click", () => {
+            htmlEl.classList.toggle("dark");
+            updateTheme();
+        });
+        updateTheme();
+
+        const name = sessionStorage.getItem("voxent_name");
+        if (name) {
+            document.getElementById("welcomeHeading").textContent = `Welcome, ${name}`;
+        }
+
+        window.voxentVoiceLevel = 0;
+
+        // VoicePill
+        (function initVoicePill() {
+            const root = document.getElementById("voicePill");
+            const waveCanvas = document.getElementById("voiceWave");
+            const timeEl = document.getElementById("voiceTime");
+            const statusEl = document.getElementById("sessionStatus");
+
+            const SYLLABLES = [[0.1,0.16,0.9],[0.3,0.12,0.7],[0.5,0.2,1],[0.95,0.14,0.8],[1.15,0.1,0.6],[1.3,0.22,0.95],[1.9,0.16,0.85],[2.12,0.12,0.7],[2.3,0.18,0.9],[2.55,0.1,0.5],[3.05,0.24,1],[3.4,0.12,0.75],[3.6,0.16,0.9]];
+            const MIC_BINS = [[1,4],[4,11],[11,33]];
+            const st = { listening: false, pointerId: null, ownPress: false, downX: 0, sliding: false, hist: [], tick: 0, acc: 0, downAt: 0, startedAt: 0, raf: 0, last: 0, env: 0, audio: null };
+
+            const simLevel = t => {
+                const u = t % 4.8; let a = 0.06;
+                for (const [s, d, p] of SYLLABLES) {
+                    const x = (u - s) / d;
+                    if (x >= 0 && x <= 1) a = Math.max(a, p * 0.5 * (1 - Math.cos(2 * Math.PI * x)));
+                }
+                return a * (0.7 + 0.3 * Math.abs(Math.sin(2 * Math.PI * 7.1 * u)));
+            };
+
+            const micLevel = (analyser, buf) => {
+                analyser.getByteFrequencyData(buf);
+                let total = 0;
+                for (const [lo, hi] of MIC_BINS) {
+                    let s = 0; for (let i = lo; i < hi; i++) s += buf[i];
+                    total += s / ((hi - lo) * 255);
+                }
+                return (total / MIC_BINS.length) * 2.2;
+            };
+
+            const drawWave = level => {
+                const dpr = Math.min(2, window.devicePixelRatio || 1);
+                const rect = waveCanvas.getBoundingClientRect();
+                const W = Math.max(1, Math.round(rect.width * dpr)), H = Math.max(1, Math.round(rect.height * dpr));
+                if (waveCanvas.width !== W || waveCanvas.height !== H) { waveCanvas.width = W; waveCanvas.height = H; }
+                const ctx = waveCanvas.getContext("2d");
+                if (!ctx) return;
+                st.acc = Math.max(st.acc, level);
+                st.tick = (st.tick + 1) % 4;
+                if (st.tick === 0) { st.hist.push(st.acc); st.acc = 0; if (st.hist.length > 80) st.hist.shift(); }
+                const bw = 2 * dpr, step = 3 * dpr, shift = (st.tick / 4) * step;
+                ctx.clearRect(0, 0, W, H);
+                ctx.fillStyle = getComputedStyle(root).color;
+                for (let i = 0; i < st.hist.length; i++) {
+                    const v = st.hist[st.hist.length - 1 - i], x = W - (i + 1) * step - shift;
+                    if (x + bw < 0) break;
+                    const h = Math.max(bw, (0.1 + 0.9 * v) * H);
+                    const t = Math.min(1, Math.max(0, (x + bw / 2) / (W * 0.55)));
+                    ctx.globalAlpha = (0.35 + 0.65 * v) * (t * t * (3 - 2 * t));
+                    ctx.beginPath(); ctx.roundRect(x, (H - h) / 2, bw, h, bw / 2); ctx.fill();
+                }
+                ctx.globalAlpha = 1;
+            };
+
+            const frame = now => {
+                const dt = Math.min((now - st.last) / 1000, 0.05); st.last = now;
+                let target = 0;
+                if (st.listening) {
+                    target = st.audio?.analyser ? micLevel(st.audio.analyser, st.audio.buf) : simLevel((now - st.startedAt) / 1000);
+                }
+                target = Math.min(1, target);
+                const tau = (target > st.env ? 40 : 240) / 1000;
+                st.env += (target - st.env) * (1 - Math.exp(-dt / tau));
+                if (st.listening) {
+                    const s = Math.floor((now - st.startedAt) / 1000);
+                    timeEl.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+                    drawWave(st.env);
+                    window.voxentVoiceLevel = st.env;
+                } else {
+                    window.voxentVoiceLevel = 0;
+                }
+                st.raf = st.listening ? requestAnimationFrame(frame) : 0;
+            };
+
+            const openMic = async () => {
+                const Ctx = window.AudioContext || window.webkitAudioContext;
+                if (!Ctx || !navigator.mediaDevices?.getUserMedia) return;
+                st.audio ??= { ctx: new Ctx() };
+                if (st.audio.ctx.state === "suspended") st.audio.ctx.resume();
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                if (!st.listening) { stream.getTracks().forEach(t => t.stop()); return; }
+                st.audio.stream = stream;
+                st.audio.src = st.audio.ctx.createMediaStreamSource(stream);
+                st.audio.analyser = st.audio.ctx.createAnalyser();
+                st.audio.analyser.fftSize = 256; st.audio.analyser.smoothingTimeConstant = 0;
+                st.audio.src.connect(st.audio.analyser);
+                st.audio.buf = new Uint8Array(st.audio.analyser.frequencyBinCount);
+            };
+
+            const begin = () => {
+                if (st.listening) return;
+                st.listening = true; st.hist = []; st.tick = 0; st.acc = 0; st.env = 0;
+                st.startedAt = performance.now(); st.last = st.startedAt;
+                timeEl.textContent = "0:00";
+                root.dataset.state = "listening"; root.setAttribute("aria-pressed", "true");
+                statusEl.textContent = "Listening... (slide left to cancel)";
+                if (!st.raf) st.raf = requestAnimationFrame(frame);
+                openMic().catch(() => {});
+                startSpeech();
+            };
+
+            const end = () => {
+                if (!st.listening) return;
+                st.listening = false;
+                st.audio?.stream?.getTracks().forEach(t => t.stop());
+                if (st.audio) { st.audio.stream = null; st.audio.analyser = null; }
+                root.dataset.state = "idle"; root.setAttribute("aria-pressed", "false");
+                window.voxentVoiceLevel = 0;
+                statusEl.textContent = "Session active • Disposable key loaded in memory";
+                stopSpeech();
+            };
+
+            const transcriptEl = document.getElementById("voiceTranscript");
+            const responseEl = document.getElementById("geminiResponse");
+            const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+            let recognition = null;
+            let finalText = "";
+
+            function startSpeech() {
+                if (!SpeechRec) {
+                    transcriptEl.classList.remove("empty");
+                    transcriptEl.textContent = "Speech recognition not supported in this browser.";
+                    return;
+                }
+                finalText = "";
+                transcriptEl.classList.add("empty");
+                transcriptEl.textContent = "Listening...";
+                recognition = new SpeechRec();
+                recognition.continuous = true;
+                recognition.interimResults = true;
+                recognition.lang = "en-US";
+                recognition.onresult = e => {
+                    let interim = "";
+                    finalText = "";
+                    for (let i = 0; i < e.results.length; i++) {
+                        if (e.results[i].isFinal) finalText += e.results[i][0].transcript + " ";
+                        else interim += e.results[i][0].transcript;
+                    }
+                    const shown = (finalText + interim).trim();
+                    if (shown) {
+                        transcriptEl.classList.remove("empty");
+                        transcriptEl.textContent = shown;
+                    }
+                };
+                recognition.start();
+            }
+
+            async function stopSpeech() {
+                if (recognition) {
+                    try { recognition.stop(); } catch {}
+                    recognition = null;
+                }
+                const prompt = transcriptEl.classList.contains("empty") ? "" : transcriptEl.textContent.trim();
+                if (!prompt || prompt === "Listening...") return;
+                const apiKey = sessionStorage.getItem("voxent_gemini_key");
+                if (!apiKey) {
+                    responseEl.classList.remove("empty");
+                    responseEl.textContent = "No Gemini API key found in session. Please login again.";
+                    return;
+                }
+                responseEl.classList.remove("empty");
+                responseEl.textContent = "Thinking...";
+                try {
+                    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+                    });
+                    const data = await res.json();
+                    const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || data?.error?.message || "No response.";
+                    responseEl.textContent = reply;
+                } catch (err) {
+                    responseEl.textContent = "Error contacting Gemini API.";
+                }
+            }
+
+            root.addEventListener("pointerdown", e => {
+                if (e.button !== 0 || !e.isPrimary || st.pointerId !== null) return;
+                st.pointerId = e.pointerId; st.downX = e.clientX; st.downAt = performance.now();
+                try { root.setPointerCapture(e.pointerId); } catch {}
+                root.dataset.pressed = "";
+                st.ownPress = !st.listening;
+                if (!st.listening) begin();
+            });
+
+            root.addEventListener("pointermove", e => {
+                if (st.pointerId !== e.pointerId || !st.listening || !st.ownPress) return;
+                const dx = e.clientX - st.downX;
+                if (!st.sliding && dx > -4) return;
+                st.sliding = true;
+                const pull = Math.min(88, Math.max(0, -dx));
+                root.style.setProperty("--vp-slide", `${-pull}px`);
+                const p = Math.min(1, pull / 64);
+                root.style.setProperty("--vp-cancel", p.toFixed(3));
+                if (p >= 1) {
+                    st.sliding = false;
+                    root.style.setProperty("--vp-slide", "0px"); root.style.setProperty("--vp-cancel", "0");
+                    end();
+                }
+            });
+
+            const onUp = e => {
+                if (e.pointerId !== st.pointerId) return;
+                st.pointerId = null; delete root.dataset.pressed;
+                if (st.sliding) { st.sliding = false; root.style.setProperty("--vp-slide", "0px"); root.style.setProperty("--vp-cancel", "0"); }
+                try { if (root.hasPointerCapture(e.pointerId)) root.releasePointerCapture(e.pointerId); } catch {}
+                if (!st.listening) return;
+                const held = performance.now() - st.downAt;
+                if (st.ownPress ? held >= 300 : true) end();
+            };
+            root.addEventListener("pointerup", onUp);
+            root.addEventListener("pointercancel", onUp);
+        })();
+    </script>
+    <script type="module">
+        import { Renderer, Program, Mesh, Triangle } from "https://esm.sh/ogl";
+
+        const container = document.getElementById("crystalBall");
+        if (container) {
+            const renderer = new Renderer({ alpha: true, premultipliedAlpha: true, antialias: false, depth: false });
+            const gl = renderer.gl;
+            if (renderer.isWebgl2) {
+                const canvas = gl.canvas;
+                canvas.style.display = "block";
+                canvas.style.width = "100%";
+                canvas.style.height = "100%";
+                canvas.setAttribute("aria-hidden", "true");
+                container.appendChild(canvas);
+
+                const VERTEX = `#version 300 es
+in vec2 position; in vec2 uv; out vec2 vUv;
+void main() { vUv = uv; gl_Position = vec4(position, 0.0, 1.0); }`;
+
+                const FRAGMENT = `#version 300 es
+precision highp float;
+uniform vec2 uCenter; uniform float uRadius; uniform float uDpr; uniform float uTime;
+uniform float uCrackle; uniform float uGlow; uniform float uLight; uniform vec3 uColor;
+uniform vec2 uMouse; uniform float uHover;
+out vec4 fragColor;
+float hash(float n) { return fract(sin(n) * 43758.5453123); }
+void main() {
+  vec2 p = gl_FragCoord.xy / uDpr - uCenter;
+  float r = length(p), R = uRadius;
+  float th = atan(p.y, p.x);
+  float dr = r - R;
+  vec3 col = vec3(0.0);
+  if (r < R) {
+    float d = length(p / R);
+    col += uColor * 0.18 * (1.0 - d * d);
+  }
+  float angleDiff = mod(th - atan(uMouse.y, uMouse.x) + 3.14159, 6.28318) - 3.14159;
+  float heat = uHover * exp(-angleDiff * angleDiff / 0.35);
+  for (int i = 0; i < 6; i++) {
+    float fi = float(i);
+    float wave = sin(th * (6.0 + fi * 2.0) + uTime * (1.4 + fi * 0.4) * (i % 2 == 0 ? 1.0 : -1.0)) * 0.5
+               + sin(th * (15.0 + fi * 3.0) - uTime * (2.5 + fi * 0.6)) * 0.3;
+    float rc = R + wave * R * 0.025 * (0.4 + uCrackle + heat * 0.8);
+    float d = abs(r - rc);
+    float w = max(1.2, R * 0.012);
+    float core = exp(-d * d / (w * w));
+    float halo = exp(-d * d / (w * w * 14.0));
+    col += (mix(uColor, vec3(1.0), 0.7) * core * 0.55 + uColor * halo * 0.25) * (1.0 + heat * 0.6) * uGlow;
+  }
+  float rimGlow = exp(-dr * dr / (R * R * 0.015)) * 0.25 * uGlow;
+  col += uColor * rimGlow;
+  if (uLight > 0.5) {
+    float peak = max(col.r, max(col.g, col.b));
+    float alpha = 1.0 - exp(-peak * 1.8);
+    fragColor = vec4(uColor * alpha * 0.85, alpha);
+  } else {
+    float alpha = clamp(max(col.r, max(col.g, col.b)), 0.0, 1.0);
+    fragColor = vec4(col, alpha);
+  }
+}`;
+
+                const geometry = new Triangle(gl);
+                const uniforms = {
+                    uCenter: { value: [120, 120] },
+                    uRadius: { value: 84 },
+                    uDpr: { value: 1 },
+                    uTime: { value: 0 },
+                    uCrackle: { value: 0.85 },
+                    uGlow: { value: 0.9 },
+                    uLight: { value: 0 },
+                    uColor: { value: [0.4, 0.0, 0.97] },
+                    uMouse: { value: [0, 1] },
+                    uHover: { value: 0 }
+                };
+                const mesh = new Mesh(gl, {
+                    geometry,
+                    program: new Program(gl, { vertex: VERTEX, fragment: FRAGMENT, uniforms, transparent: true, depthTest: false, depthWrite: false })
+                });
+
+                const resize = () => {
+                    const w = Math.max(1, container.clientWidth), h = Math.max(1, container.clientHeight);
+                    renderer.dpr = Math.min(window.devicePixelRatio || 1, 2);
+                    renderer.setSize(w, h);
+                    uniforms.uCenter.value = [w / 2, h / 2];
+                    uniforms.uRadius.value = Math.min(w, h) * 0.35;
+                    uniforms.uDpr.value = renderer.dpr;
+                };
+                new ResizeObserver(resize).observe(container);
+                resize();
+
+                let hoverGoal = 0;
+                container.addEventListener("pointermove", e => {
+                    const r = container.getBoundingClientRect();
+                    uniforms.uMouse.value = [e.clientX - r.left - r.width / 2, r.height / 2 - (e.clientY - r.top)];
+                    hoverGoal = 0.7;
+                });
+                container.addEventListener("pointerleave", () => { hoverGoal = 0; });
+
+                let last = performance.now();
+                const loop = now => {
+                    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+                    const voice = window.voxentVoiceLevel || 0;
+                    uniforms.uTime.value += dt * (1.2 + voice * 2.5);
+                    uniforms.uCrackle.value = 0.85 + voice * 1.1;
+                    uniforms.uGlow.value = 0.9 + voice * 0.8;
+                    uniforms.uLight.value = document.documentElement.classList.contains("dark") ? 0 : 1;
+                    uniforms.uHover.value += (hoverGoal - uniforms.uHover.value) * (1 - Math.exp(-dt * 8));
+                    renderer.render({ scene: mesh });
+                    requestAnimationFrame(loop);
+                };
+                requestAnimationFrame(loop);
+            }
+        }
+    </script>
+    <script>
+        // ShapeGrid Background
+        (function initShapeGrid() {
+            const container = document.getElementById("shapeGridBg");
+            const canvas = document.getElementById("shapeGridCanvas");
+            if (!container || !canvas) return;
+            const ctx = canvas.getContext("2d");
+            if (!ctx) return;
+
+            const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+            const cellSize = 40, speed = 0.5, radius = 1.5, trail = 0.6, glow = 0.35, fillOpacity = 0.15;
+            const dx = Math.SQRT1_2, dy = -Math.SQRT1_2;
+            const OFFSET = 32768;
+            const keyOf = (i, j) => (i + OFFSET) * 65536 + (j + OFFSET);
+            const clamp = (v, min, max) => Math.min(Math.max(v, min), max);
+            const smoothstep = (e0, e1, v) => { const t = clamp((v - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
+
+            const state = {
+                width: 1, height: 1, ratio: 1, offsetX: 0, offsetY: 0, time: 0, last: 0,
+                inside: false, pointerX: 0, pointerY: 0, spotX: 0, spotY: 0, spotVX: 0, spotVY: 0, spotPower: 0,
+                lit: new Map(), cascades: []
+            };
+
+            const resize = () => {
+                state.width = Math.max(1, container.clientWidth);
+                state.height = Math.max(1, container.clientHeight);
+                state.ratio = Math.min(window.devicePixelRatio || 1, 2);
+                canvas.width = Math.round(state.width * state.ratio);
+                canvas.height = Math.round(state.height * state.ratio);
+                canvas.style.width = `${state.width}px`;
+                canvas.style.height = `${state.height}px`;
+            };
+
+            const frame = now => {
+                const dt = state.last ? Math.min(0.05, (now - state.last) / 1000) : 1 / 60;
+                state.last = now;
+                state.time += dt;
+                if (!reduce) {
+                    state.offsetX -= dx * speed * 60 * dt;
+                    state.offsetY -= dy * speed * 60 * dt;
+                }
+                const want = state.inside ? 1 : 0;
+                state.spotPower += (want - state.spotPower) * (1 - Math.exp(-(want ? 10 : 5) * dt));
+                const stiffness = 220, damping = 2 * Math.sqrt(stiffness) * 0.85;
+                state.spotVX += (stiffness * (state.pointerX - state.spotX) - damping * state.spotVX) * dt;
+                state.spotVY += (stiffness * (state.pointerY - state.spotY) - damping * state.spotVY) * dt;
+                state.spotX += state.spotVX * dt;
+                state.spotY += state.spotVY * dt;
+
+                const decay = Math.exp(-dt / trail);
+                for (const [k, v] of state.lit) {
+                    const n = v * decay;
+                    if (n < 0.004) state.lit.delete(k); else state.lit.set(k, n);
+                }
+                if (state.spotPower >= 0.01) {
+                    const wx = state.spotX + state.offsetX, wy = state.spotY + state.offsetY;
+                    const reach = radius * cellSize;
+                    const ci = Math.round(wx / cellSize), cj = Math.round(wy / cellSize);
+                    for (let i = ci - 3; i <= ci + 3; i++) {
+                        for (let j = cj - 3; j <= cj + 3; j++) {
+                            const cx = (i + 0.5) * cellSize, cy = (j + 0.5) * cellSize;
+                            let val = smoothstep(reach, reach * 0.15, Math.hypot(cx - wx, cy - wy)) * state.spotPower;
+                            if (val > 0.004) {
+                                const k = keyOf(i, j);
+                                if (val > (state.lit.get(k) ?? 0)) state.lit.set(k, val);
+                            }
+                        }
+                    }
+                }
+                state.cascades = state.cascades.filter(c => state.time - c.time < c.reach * 0.055 + 0.4);
+
+                const isDark = document.documentElement.classList.contains("dark");
+                const lineColor = isDark ? "#2a2734" : "#e4e4e7";
+                const hoverColor = isDark ? "#ffffff" : "#0ea5e9";
+
+                ctx.setTransform(1, 0, 0, 1, 0, 0);
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.setTransform(state.ratio, 0, 0, state.ratio, 0, 0);
+
+                const i0 = Math.floor((state.offsetX - cellSize) / cellSize) - 1;
+                const i1 = Math.ceil((state.offsetX + state.width + cellSize) / cellSize) + 1;
+                const j0 = Math.floor((state.offsetY - cellSize) / cellSize) - 1;
+                const j1 = Math.ceil((state.offsetY + state.height + cellSize) / cellSize) + 1;
+
+                ctx.lineWidth = 1;
+                ctx.strokeStyle = lineColor;
+                ctx.beginPath();
+                for (let i = i0; i <= i1; i++) {
+                    const x = i * cellSize - state.offsetX;
+                    ctx.moveTo(x, -cellSize); ctx.lineTo(x, state.height + cellSize);
+                }
+                for (let j = j0; j <= j1; j++) {
+                    const y = j * cellSize - state.offsetY;
+                    ctx.moveTo(-cellSize, y); ctx.lineTo(state.width + cellSize, y);
+                }
+                ctx.stroke();
+
+                for (let i = i0; i <= i1; i++) {
+                    for (let j = j0; j <= j1; j++) {
+                        const cx = (i + 0.5) * cellSize, cy = (j + 0.5) * cellSize;
+                        let val = state.lit.get(keyOf(i, j)) ?? 0;
+                        for (const c of state.cascades) {
+                            const ring = Math.round(Math.hypot(cx - c.x, cy - c.y) / cellSize);
+                            const local = state.time - c.time - ring * 0.055;
+                            if (local >= 0) val = Math.max(val, Math.exp(-((local / 0.085) ** 2)) * Math.max(0, 1 - ring / c.reach));
+                        }
+                        if (val <= 0.01) continue;
+                        const x = cx - state.offsetX - cellSize / 2 + 0.5, y = cy - state.offsetY - cellSize / 2 + 0.5, s = cellSize - 1;
+                        ctx.globalAlpha = Math.min(1, val) * fillOpacity;
+                        ctx.fillStyle = hoverColor;
+                        ctx.fillRect(x, y, s, s);
+                        ctx.globalAlpha = Math.min(1, val) * 0.85;
+                        ctx.shadowColor = hoverColor;
+                        ctx.shadowBlur = glow * 16 * val;
+                        ctx.strokeStyle = hoverColor;
+                        ctx.strokeRect(x, y, s, s);
+                        ctx.shadowBlur = 0;
+                    }
+                }
+                ctx.globalAlpha = 1;
+                requestAnimationFrame(frame);
+            };
+
+            window.addEventListener("pointermove", e => {
+                state.inside = true; state.pointerX = e.clientX; state.pointerY = e.clientY;
+            }, { passive: true });
+            window.addEventListener("pointerdown", e => {
+                state.cascades.push({
+                    x: e.clientX + state.offsetX, y: e.clientY + state.offsetY,
+                    time: state.time, reach: Math.hypot(state.width, state.height) / cellSize
+                });
+                if (state.cascades.length > 6) state.cascades.shift();
+            }, { passive: true });
+            document.documentElement.addEventListener("pointerleave", () => { state.inside = false; });
+            new ResizeObserver(resize).observe(container);
+            resize();
+            requestAnimationFrame(frame);
+        })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,1457 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voxent — Personal AI Voice Assistant</title>
+    <style>
+        :root {
+            --bg: #ffffff;
+            --bg-subtle: #f4f4f5;
+            --fg: #09090b;
+            --muted: #71717a;
+            --card: rgba(255, 255, 255, 0.85);
+            --border: #e4e4e7;
+            --input-bg: #f4f4f5;
+            --primary: #09090b;
+            --primary-fg: #fafafa;
+            --accent: #0ea5e9;
+            --lamp-color: #0ea5e9;
+            --lamp-glow: rgba(14, 165, 233, 0.35);
+            --lamp-cone: rgba(14, 165, 233, 0.22);
+            --notice-bg: #f0f9ff;
+            --notice-border: #bae6fd;
+            --notice-fg: #0369a1;
+            --spotlight: rgba(14, 165, 233, 0.12);
+        }
+
+        html.dark {
+            --bg: #09090b;
+            --bg-subtle: #18181b;
+            --fg: #fafafa;
+            --muted: #a1a1aa;
+            --card: rgba(24, 24, 27, 0.72);
+            --border: #27272a;
+            --input-bg: #18181b;
+            --primary: #fafafa;
+            --primary-fg: #09090b;
+            --accent: #38bdf8;
+            --lamp-color: #38bdf8;
+            --lamp-glow: rgba(56, 189, 248, 0.55);
+            --lamp-cone: rgba(56, 189, 248, 0.32);
+            --notice-bg: rgba(14, 165, 233, 0.08);
+            --notice-border: rgba(56, 189, 248, 0.25);
+            --notice-fg: #7dd3fc;
+            --spotlight: rgba(56, 189, 248, 0.14);
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg);
+            color: var(--fg);
+            transition: background-color 0.25s ease, color 0.25s ease;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        /* Navbar */
+        .navbar {
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 32px;
+            border-bottom: 1px solid var(--border);
+            background: color-mix(in srgb, var(--bg) 80%, transparent);
+            backdrop-filter: blur(12px);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .brand-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--accent);
+            box-shadow: 0 0 12px var(--accent);
+        }
+
+        .nav-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            border: 1px solid var(--border);
+            background-color: var(--card);
+            color: var(--fg);
+            transition: opacity 0.2s, transform 0.15s, border-color 0.2s;
+        }
+
+        .btn:hover { opacity: 0.88; }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: var(--primary-fg);
+            border-color: var(--primary);
+        }
+
+        /* Main Container */
+        .container {
+            width: 100%;
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 0 24px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Hero Section */
+        .hero {
+            position: relative;
+            width: 100vw;
+            margin-left: calc(50% - 50vw);
+            padding: 84px 24px 64px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .soft-aurora {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            pointer-events: none;
+            z-index: 0;
+            -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 15%, black 85%, transparent 100%);
+            mask-image: linear-gradient(to bottom, transparent 0%, black 15%, black 85%, transparent 100%);
+        }
+
+        .soft-aurora__canvas {
+            position: absolute;
+            inset: 0;
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .hero-badge {
+            position: relative;
+            z-index: 1;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px;
+            border-radius: 9999px;
+            border: 1px solid var(--border);
+            background: var(--bg-subtle);
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--muted);
+            margin-bottom: 24px;
+        }
+
+        .hero-title {
+            position: relative;
+            z-index: 1;
+            margin: 0;
+            max-width: 780px;
+            font-size: clamp(36px, 6vw, 60px);
+            font-weight: 800;
+            letter-spacing: -0.035em;
+            line-height: 1.08;
+        }
+
+        .hero-subtitle {
+            position: relative;
+            z-index: 1;
+            margin: 20px auto 32px;
+            max-width: 560px;
+            font-size: 17px;
+            line-height: 1.6;
+            color: var(--muted);
+        }
+
+        .hero-cta-group {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: center;
+        }
+
+        .hero-cta-group .btn {
+            padding: 11px 22px;
+            font-size: 15px;
+            border-radius: 10px;
+        }
+
+        /* Animated Voice Waveform Bar */
+        .waveform-box {
+            position: relative;
+            z-index: 1;
+            margin-top: 48px;
+            padding: 18px 28px;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            background: var(--card);
+            backdrop-filter: blur(10px);
+            display: inline-flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .wave-bars {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            height: 32px;
+        }
+
+        .wave-bar {
+            width: 4px;
+            border-radius: 9999px;
+            background: var(--accent);
+            animation: wavePulse 1.2s ease-in-out infinite;
+        }
+
+        .wave-bar:nth-child(1) { height: 12px; animation-delay: 0.0s; }
+        .wave-bar:nth-child(2) { height: 24px; animation-delay: 0.15s; }
+        .wave-bar:nth-child(3) { height: 32px; animation-delay: 0.3s; }
+        .wave-bar:nth-child(4) { height: 18px; animation-delay: 0.45s; }
+        .wave-bar:nth-child(5) { height: 28px; animation-delay: 0.6s; }
+        .wave-bar:nth-child(6) { height: 14px; animation-delay: 0.75s; }
+
+        @keyframes wavePulse {
+            0%, 100% { transform: scaleY(0.5); opacity: 0.6; }
+            50% { transform: scaleY(1.1); opacity: 1; }
+        }
+
+        .wave-label {
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        /* Spotlight Bento Grid */
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 18px;
+            margin: 16px 0 48px;
+        }
+
+        .spotlight-card {
+            position: relative;
+            padding: 24px;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            background: var(--card);
+            overflow: hidden;
+            transition: border-color 0.25s ease, transform 0.2s ease;
+        }
+
+        .spotlight-card::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), var(--spotlight), transparent 60%);
+            opacity: 0;
+            transition: opacity 0.25s ease;
+            pointer-events: none;
+        }
+
+        .spotlight-card:hover::before {
+            opacity: 1;
+        }
+
+        .spotlight-card:hover {
+            transform: translateY(-2px);
+        }
+
+        .card-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--bg-subtle);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            margin-bottom: 14px;
+        }
+
+        .spotlight-card h3 {
+            margin: 0 0 8px;
+            font-size: 17px;
+            font-weight: 600;
+        }
+
+        .spotlight-card p {
+            margin: 0;
+            font-size: 14px;
+            line-height: 1.55;
+            color: var(--muted);
+        }
+
+        /* Try Voxent Bottom Banner with Heatwave */
+        .try-voxent-banner {
+            position: relative;
+            margin-top: auto;
+            width: 100vw;
+            margin-left: calc(50% - 50vw);
+            height: 230px;
+            border-top: 1px solid var(--border);
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .heatwave-container {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        .heatwave-canvas {
+            position: absolute;
+            inset: 0;
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .try-voxent-content {
+            position: relative;
+            z-index: 10;
+            text-align: center;
+            padding: 20px 24px;
+            pointer-events: none;
+        }
+
+        .try-voxent-content h2 {
+            margin: 0;
+            font-size: 30px;
+            font-weight: 700;
+            letter-spacing: -0.025em;
+        }
+
+        .try-voxent-content p {
+            margin: 8px auto 18px;
+            max-width: 420px;
+            font-size: 14px;
+            color: var(--muted);
+        }
+
+        .try-voxent-cta {
+            pointer-events: auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 24px;
+            border-radius: 9999px;
+            border: 1px solid var(--border);
+            background-color: var(--primary);
+            color: var(--primary-fg);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.15s ease, opacity 0.2s ease;
+        }
+
+        .try-voxent-cta:hover {
+            transform: translateY(-1px);
+            opacity: 0.92;
+        }
+
+        /* Modal & Velora Lamp */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 50;
+        }
+
+        .modal-backdrop.open { display: flex; }
+
+        .lamp-card {
+            position: relative;
+            width: 100%;
+            max-width: 440px;
+            overflow: hidden;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            background-color: var(--bg);
+            color: var(--fg);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            z-index: 20;
+            width: 30px;
+            height: 30px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            color: var(--muted);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+
+        .lamp-wrapper {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 40px 24px 28px;
+        }
+
+        .lamp-cones-stage {
+            position: relative;
+            width: 100%;
+            min-height: 120px;
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            -webkit-mask-image: radial-gradient(ellipse 70% 75% at 50% 25%, black 45%, transparent);
+            mask-image: radial-gradient(ellipse 70% 75% at 50% 25%, black 45%, transparent);
+            pointer-events: none;
+        }
+
+        .lamp-line {
+            position: absolute;
+            top: 0;
+            height: 2px;
+            width: 0;
+            opacity: 0;
+            background: linear-gradient(90deg, transparent, var(--lamp-color), transparent);
+            box-shadow: 0 0 18px 2px var(--lamp-glow);
+            transition: width 0.7s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.5s ease;
+        }
+
+        .lamp-cone-left, .lamp-cone-right {
+            position: absolute;
+            top: 2px;
+            width: 0;
+            height: 120px;
+            opacity: 0;
+            transition: width 0.75s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s ease;
+        }
+
+        .lamp-cone-left {
+            right: 50%;
+            background: conic-gradient(from 180deg at 100% 0%, transparent 0deg, var(--lamp-cone) 70deg);
+            filter: blur(14px);
+        }
+
+        .lamp-cone-right {
+            left: 50%;
+            background: conic-gradient(from 110deg at 0% 0%, var(--lamp-cone) 0deg, transparent 70deg);
+            filter: blur(14px);
+        }
+
+        .modal-backdrop.open .lamp-line { width: 240px; opacity: 1; }
+        .modal-backdrop.open .lamp-cone-left,
+        .modal-backdrop.open .lamp-cone-right { width: 180px; opacity: 1; }
+
+        .lamp-content {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            margin-top: -64px;
+            text-align: center;
+        }
+
+        .lamp-title { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
+        .lamp-subtitle { margin: 6px auto 20px; max-width: 300px; font-size: 13px; color: var(--muted); line-height: 1.4; }
+
+        .login-form { display: flex; flex-direction: column; gap: 14px; text-align: left; }
+        .form-group { display: flex; flex-direction: column; gap: 6px; }
+        .form-group label { font-size: 13px; font-weight: 500; }
+        .form-group input {
+            width: 100%;
+            padding: 9px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background-color: var(--input-bg);
+            color: var(--fg);
+            font-size: 14px;
+            outline: none;
+        }
+        .form-group input:focus { border-color: var(--lamp-color); }
+
+        .api-notice {
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--notice-border);
+            background-color: var(--notice-bg);
+            color: var(--notice-fg);
+            font-size: 12px;
+            line-height: 1.45;
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 10px 16px;
+            margin-top: 4px;
+            border-radius: 8px;
+            border: none;
+            background-color: var(--primary);
+            color: var(--primary-fg);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        /* TargetCursor */
+        .target-cursor {
+            position: fixed;
+            inset: 0;
+            z-index: 2147483647;
+            pointer-events: none;
+            mix-blend-mode: difference;
+            opacity: 0;
+        }
+
+        .target-cursor__corner {
+            position: absolute;
+            top: 0;
+            left: 0;
+            box-sizing: border-box;
+            border-style: solid;
+            border-color: var(--target-cursor-color, #ffffff);
+            transform-origin: 0 0;
+            will-change: transform;
+        }
+
+        .target-cursor__dot {
+            position: absolute;
+            top: 0;
+            left: 0;
+            border-radius: 50%;
+            background: var(--target-cursor-color, #ffffff);
+            will-change: transform;
+        }
+
+        .target-cursor__label {
+            position: absolute;
+            top: 0;
+            left: 0;
+            color: var(--target-cursor-color, #ffffff);
+            font-size: 12px;
+            font-weight: 500;
+            line-height: 1;
+            white-space: nowrap;
+            opacity: 0;
+            will-change: transform, opacity;
+        }
+
+        /* FuseButton */
+        .fuse-button {
+            --fb-ink: var(--primary-fg);
+            --fb-bg: var(--primary);
+            --fb-fuse: #f5a524;
+            --fb-fuse-h: 2px;
+            --fb-radius: 10px;
+            --fb-fade: 200ms;
+            --fb-press: 0.97;
+            --fb-h: 44px;
+            --fb-fs: 14px;
+            --fb-icon: 15px;
+            --fb-px: 20px;
+            --fb-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
+            position: relative;
+            display: inline-grid;
+            grid-template-columns: minmax(0, 1fr);
+            width: 100%;
+            height: var(--fb-h);
+            margin-top: 4px;
+            border-radius: var(--fb-radius);
+            background: var(--fb-bg);
+            color: var(--fb-ink);
+            font-family: inherit;
+            font-size: var(--fb-fs);
+            font-weight: 600;
+            line-height: 1;
+            overflow: hidden;
+            isolation: isolate;
+            outline: none;
+            user-select: none;
+            transition: transform 160ms var(--fb-ease-out);
+        }
+        .fuse-button[data-pressed] { transform: scale(var(--fb-press)); }
+        .fuse-button__face {
+            position: relative;
+            grid-area: 1 / 1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            height: 100%;
+            padding: 0 var(--fb-px);
+            border: 0;
+            background: none;
+            color: inherit;
+            font: inherit;
+            cursor: pointer;
+            opacity: 0;
+            filter: blur(2px);
+            visibility: hidden;
+            transition: opacity var(--fb-fade) ease, filter var(--fb-fade) ease, visibility 0s linear var(--fb-fade);
+        }
+        .fuse-button[data-phase='idle'] .fuse-button__idle,
+        .fuse-button[data-phase='armed'] .fuse-button__undo,
+        .fuse-button[data-phase='settled'] .fuse-button__settled {
+            opacity: 1;
+            filter: blur(0);
+            visibility: visible;
+            transition-delay: 0s;
+        }
+        .fuse-button__icon { display: inline-flex; width: var(--fb-icon); height: var(--fb-icon); }
+        .fuse-button__icon svg { width: 100%; height: 100%; }
+        .fuse-button__icon--undo { transform: rotate(-70deg); transition: transform var(--fb-fade) var(--fb-ease-out); }
+        .fuse-button[data-phase='armed'] .fuse-button__icon--undo { transform: rotate(0deg); }
+        .fuse-button__rim {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            overflow: visible;
+            pointer-events: none;
+            opacity: 0;
+            filter: drop-shadow(0 0 3px color-mix(in srgb, var(--fb-fuse) 60%, transparent));
+            transition: opacity var(--fb-fade) ease;
+        }
+        .fuse-button[data-phase='armed'] .fuse-button__rim { opacity: 1; }
+        .fuse-button__rim rect {
+            x: calc(var(--fb-fuse-h) / 2);
+            y: calc(var(--fb-fuse-h) / 2);
+            width: calc(100% - var(--fb-fuse-h));
+            height: calc(100% - var(--fb-fuse-h));
+            rx: max(0px, calc(var(--fb-radius) - var(--fb-fuse-h) / 2));
+            fill: none;
+            stroke: var(--fb-fuse);
+            stroke-width: var(--fb-fuse-h);
+            stroke-linecap: round;
+            stroke-dasharray: 1;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <header class="navbar">
+        <div class="brand">
+            <span class="brand-dot"></span>
+            <span>Voxent</span>
+        </div>
+        <div class="nav-actions">
+            <button id="themeToggle" class="btn" type="button" aria-label="Toggle theme">
+                <span id="themeIcon">☀️</span>
+                <span id="themeLabel">Light</span>
+            </button>
+            <button id="openLoginBtn" class="btn btn-primary" type="button">Try Voxent</button>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- Hero -->
+        <section class="hero">
+            <div id="softAuroraContainer" class="soft-aurora">
+                <canvas id="softAuroraCanvas" class="soft-aurora__canvas" aria-hidden="true"></canvas>
+            </div>
+            <div class="hero-badge">AI Voice Agent • Real-Time Calls</div>
+            <h1 class="hero-title">Your personal voice assistant for effortless calls.</h1>
+            <p class="hero-subtitle">
+                Execute voice commands, automate tasks, and get instant answers through natural, low-latency voice conversations.
+            </p>
+            <div class="hero-cta-group">
+                <button id="heroStartBtn" class="btn btn-primary cursor-target" data-cursor-label="Start" type="button">Start with Gemini Key</button>
+                <a href="#features" class="btn cursor-target" data-cursor-label="Explore" style="text-decoration: none;">Explore Features</a>
+            </div>
+
+            <div class="waveform-box">
+                <div class="wave-bars" aria-hidden="true">
+                    <span class="wave-bar"></span>
+                    <span class="wave-bar"></span>
+                    <span class="wave-bar"></span>
+                    <span class="wave-bar"></span>
+                    <span class="wave-bar"></span>
+                    <span class="wave-bar"></span>
+                </div>
+                <span class="wave-label">Listening for your command...</span>
+            </div>
+        </section>
+
+        <!-- Spotlight Feature Cards -->
+        <section id="features" class="features-grid">
+            <div class="spotlight-card cursor-target">
+                <div class="card-icon">🎙️</div>
+                <h3>Natural Voice Calls</h3>
+                <p>Speak naturally without rigid wake words. Voxent understands context, tone, and follow-up questions.</p>
+            </div>
+            <div class="spotlight-card cursor-target">
+                <div class="card-icon">⚡</div>
+                <h3>Instant Task Execution</h3>
+                <p>Trigger workflows, summarize notes, and manage daily actions hands-free in real time.</p>
+            </div>
+            <div class="spotlight-card cursor-target">
+                <div class="card-icon">🔑</div>
+                <h3>Disposable BYOK</h3>
+                <p>Use your own disposable Gemini API key for testing. Nothing is ever stored in our database.</p>
+            </div>
+        </section>
+
+        <!-- Bottom Try Voxent Banner with Heatwave -->
+        <section class="try-voxent-banner" aria-label="Try Voxent">
+            <div id="heatwaveContainer" class="heatwave-container">
+                <canvas id="heatwaveCanvas" class="heatwave-canvas" aria-hidden="true"></canvas>
+            </div>
+            <div class="try-voxent-content">
+                <h2>Try Voxent</h2>
+                <p>Experience effortless voice commands and real-time AI assistance.</p>
+                <button id="bannerTryBtn" class="try-voxent-cta cursor-target" data-cursor-label="Try Now" type="button">Get Started</button>
+            </div>
+        </section>
+    </main>
+
+    <!-- Login Modal with Velora Lamp UI -->
+    <div id="loginModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="lampTitle">
+        <div class="lamp-card">
+            <button id="closeLoginBtn" class="close-btn" type="button" aria-label="Close login modal">&times;</button>
+            <div class="lamp-wrapper">
+                <div class="lamp-cones-stage">
+                    <div class="lamp-line"></div>
+                    <div class="lamp-cone-left"></div>
+                    <div class="lamp-cone-right"></div>
+                </div>
+                <div class="lamp-content">
+                    <h2 id="lampTitle" class="lamp-title">Sign in to Voxent</h2>
+                    <p class="lamp-subtitle">Enter your details and a disposable Gemini API key to continue.</p>
+
+                    <form id="loginForm" class="login-form">
+                        <div class="form-group">
+                            <label for="userName">Name</label>
+                            <input id="userName" name="name" type="text" placeholder="Your name" required />
+                        </div>
+
+                        <div class="form-group">
+                            <label for="userEmail">Email</label>
+                            <input id="userEmail" name="email" type="email" placeholder="you@example.com" required />
+                        </div>
+
+                        <div class="form-group">
+                            <label for="geminiKey">Gemini API Key</label>
+                            <input id="geminiKey" name="geminiApiKey" type="password" placeholder="AIza..." required />
+                        </div>
+
+                        <div class="api-notice">
+                            <strong>Note:</strong> Your Gemini API key is <strong>not stored in our database</strong>. Please make sure to create a <strong>disposable API key</strong> for testing purposes.
+                        </div>
+
+                        <span id="fuseLoginBtn" class="fuse-button" data-phase="idle">
+                            <button type="submit" class="fuse-button__face fuse-button__idle">
+                                <span class="fuse-button__icon" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                                </span>
+                                Continue
+                            </button>
+                            <button type="button" id="fuseUndoBtn" class="fuse-button__face fuse-button__undo" aria-keyshortcuts="Escape">
+                                <span class="fuse-button__icon fuse-button__icon--undo" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+                                </span>
+                                Initializing... (Undo)
+                            </button>
+                            <span class="fuse-button__face fuse-button__settled">
+                                <span class="fuse-button__icon" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                </span>
+                                Launching...
+                            </span>
+                            <svg class="fuse-button__rim" aria-hidden="true">
+                                <rect id="fuseRimRect" pathLength="1" />
+                            </svg>
+                        </span>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const htmlEl = document.documentElement;
+        const themeToggle = document.getElementById("themeToggle");
+        const themeIcon = document.getElementById("themeIcon");
+        const themeLabel = document.getElementById("themeLabel");
+        const loginModal = document.getElementById("loginModal");
+
+        function updateThemeUI() {
+            const isDark = htmlEl.classList.contains("dark");
+            themeIcon.textContent = isDark ? "☀️" : "🌙";
+            themeLabel.textContent = isDark ? "Light" : "Dark";
+        }
+
+        themeToggle.addEventListener("click", () => {
+            htmlEl.classList.toggle("dark");
+            updateThemeUI();
+        });
+
+        ["openLoginBtn", "heroStartBtn", "bannerTryBtn"].forEach(id => {
+            document.getElementById(id).addEventListener("click", () => loginModal.classList.add("open"));
+        });
+
+        const loginForm = document.getElementById("loginForm");
+        const fuseBtn = document.getElementById("fuseLoginBtn");
+        const fuseUndoBtn = document.getElementById("fuseUndoBtn");
+        const fuseRimRect = document.getElementById("fuseRimRect");
+        let fuseAnim = null;
+
+        function resetFuse() {
+            if (fuseAnim) { fuseAnim.onfinish = null; fuseAnim.cancel(); fuseAnim = null; }
+            fuseBtn.dataset.phase = "idle";
+        }
+
+        document.getElementById("closeLoginBtn").addEventListener("click", () => { resetFuse(); loginModal.classList.remove("open"); });
+        loginModal.addEventListener("click", e => { if (e.target === loginModal) { resetFuse(); loginModal.classList.remove("open"); } });
+        document.addEventListener("keydown", e => {
+            if (e.key === "Escape") {
+                if (fuseBtn.dataset.phase === "armed") { resetFuse(); return; }
+                loginModal.classList.remove("open");
+            }
+        });
+
+        fuseUndoBtn.addEventListener("click", resetFuse);
+
+        loginForm.addEventListener("submit", e => {
+            e.preventDefault();
+            if (fuseBtn.dataset.phase !== "idle") return;
+            sessionStorage.setItem("voxent_name", document.getElementById("userName").value.trim());
+            sessionStorage.setItem("voxent_gemini_key", document.getElementById("geminiKey").value.trim());
+            fuseBtn.dataset.phase = "armed";
+            fuseAnim = fuseRimRect.animate([{ strokeDashoffset: 0 }, { strokeDashoffset: -1 }], {
+                duration: 2200,
+                easing: "linear",
+                fill: "forwards"
+            });
+            fuseAnim.onfinish = () => {
+                fuseBtn.dataset.phase = "settled";
+                window.location.href = "app.html";
+            };
+        });
+
+        // Spotlight card mouse tracking
+        document.querySelectorAll(".spotlight-card").forEach(card => {
+            card.addEventListener("mousemove", e => {
+                const r = card.getBoundingClientRect();
+                card.style.setProperty("--mx", `${e.clientX - r.left}px`);
+                card.style.setProperty("--my", `${e.clientY - r.top}px`);
+            });
+        });
+
+        updateThemeUI();
+
+        // Heatwave WebGL2 Effect
+        (function initHeatwave() {
+            const container = document.getElementById("heatwaveContainer");
+            const canvas = document.getElementById("heatwaveCanvas");
+            if (!container || !canvas) return;
+            const gl = canvas.getContext("webgl2", {
+                alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false
+            });
+            if (!gl) return;
+
+            const MAX_COLORS = 8, MAX_WAVES = 3, MAX_RENDER_DIM = 2400, INTRO_SECONDS = 3.4, WAVE_SECONDS = 2.8;
+            const colors = ["#4a3a9c", "#8eb2ea", "#6e8c3c", "#d6f2ef", "#f2d48c"];
+
+            const VERTEX = `#version 300 es
+void main() {
+  vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
+  gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+}`;
+            const FRAGMENT = `#version 300 es
+precision highp float;
+uniform vec2 uRes; uniform float uTime; uniform vec3 uColors[${MAX_COLORS}]; uniform float uColorCount;
+uniform vec4 uBackground; uniform vec2 uOrigin; uniform float uScale; uniform float uAngle;
+uniform float uSpacing; uniform float uSpread; uniform float uStretch; uniform float uSharpness;
+uniform float uHeat; uniform float uFill; uniform float uHaze; uniform float uGrain;
+uniform float uSeed; uniform float uShimmer; uniform float uFlow; uniform vec4 uCursor;
+uniform vec2 uDrag; uniform vec2 uWaves[${MAX_WAVES}]; uniform vec2 uIntro; uniform float uFade; uniform float uOpacity;
+out vec4 outColor;
+uint hashu(uint x) { x ^= x >> 16u; x *= 0x7feb352du; x ^= x >> 15u; x *= 0x846ca68bu; x ^= x >> 16u; return x; }
+float hash12(vec2 p) { ivec2 c = ivec2(floor(p)); return float(hashu(uint(c.x)*0x9e3779b9u ^ hashu(uint(c.y)+0x7f4a7c15u)))/4294967295.0; }
+float speckle(vec2 p) { ivec2 c = ivec2(floor(p)); return float(hashu(uint(c.x)*0x9e3779b9u ^ hashu(uint(c.y)+0x7f4a7c15u+uint(uSeed)*0x632be5abu)))/4294967295.0; }
+vec4 ramp(float v) {
+  float x = clamp(v, 0.0, 1.0) * uColorCount; vec3 c = vec3(0.0); float keep = 1.0;
+  for (int i = 0; i < ${MAX_COLORS}; i++) {
+    if (float(i) >= uColorCount) break;
+    float w = smoothstep(float(i), float(i) + 1.0, x);
+    c = mix(c, uColors[i], w); keep *= 1.0 - w;
+  }
+  return vec4(c, 1.0 - keep);
+}
+float feather(float x, float w) {
+  if (w <= 0.0) return 1.0;
+  float t = clamp(min(x, 1.0 - x) / w, 0.0, 1.0);
+  return t * t * t * (t * (t * 6.0 - 15.0) + 10.0);
+}
+void main() {
+  vec2 R = max(uRes, vec2(1.0)); vec2 uv = gl_FragCoord.xy / R; float t = uTime;
+  vec2 P = (uv - uOrigin) * vec2(R.x / R.y, 1.0) * uScale;
+  vec2 toCursor = P - uCursor.xy; float spot = dot(toCursor, toCursor); float near = exp(-spot / 0.035);
+  P -= toCursor * uCursor.w * near + uDrag * exp(-spot / 0.07);
+  float ca = cos(uAngle), sa = sin(uAngle); P = vec2(ca * P.x - sa * P.y, sa * P.x + ca * P.y);
+  vec2 Q = P * vec2(uStretch, 1.0); float r = length(Q), th = atan(Q.x, Q.y);
+  float rise = pow(max(r, 1e-4), 0.65) * 6.5; float u = rise / uSpacing - t * 0.15; float f = fract(u);
+  float sp = f < 0.6 ? 0.5 * f / 0.6 : 0.5 + 0.5 * (f - 0.6) / 0.4;
+  float ang = exp(-pow(abs(th) / (0.68 * uSpread), 2.4));
+  float wave = pow(sin(3.14159265 * sp), (1.6 + 2.6 * (1.0 - ang)) * uSharpness);
+  float amp = 0.55 + 0.10*smoothstep(0.14,0.28,r) + 0.10*smoothstep(0.28,0.43,r) + 0.13*smoothstep(0.43,0.63,r) + 0.12*smoothstep(0.63,0.85,r);
+  float core = smoothstep(0.02, 0.12, r); amp *= core;
+  float v = amp * ang * mix(wave, 1.0, uFill * smoothstep(0.45, 0.85, r));
+  v += uHaze * exp(-pow(th / uSpread, 2.0)) * smoothstep(0.03, 0.3, r); v *= uHeat;
+  for (int k = 0; k < ${MAX_WAVES}; k++) {
+    vec2 pulse = uWaves[k]; if (pulse.y <= 0.0) continue;
+    float band = rise - pulse.x; v += pulse.y * exp(-band * band / 0.2) * ang * core * mix(0.35, 1.0, wave);
+  }
+  v *= 1.0 + uCursor.z * near; v += uCursor.z * near * 0.05 * ang;
+  v *= 1.0 - smoothstep(uIntro.x - 1.1, uIntro.x, rise);
+  v += uIntro.y * exp(-pow((rise - uIntro.x + 0.45) / 0.4, 2.0)) * ang * core * mix(0.3, 1.0, wave) * 0.5;
+  vec4 ink = ramp(v) * feather(uv.x, uFade * 0.34) * feather(uv.y, uFade * 0.44);
+  float speck = (speckle(gl_FragCoord.xy) - 0.5) * uGrain + (hash12(gl_FragCoord.xy) - 0.5) / 255.0;
+  outColor = vec4(clamp(ink.rgb + speck * ink.a, 0.0, ink.a), ink.a) * uOpacity;
+}`;
+
+            const compile = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+            const prog = gl.createProgram();
+            gl.attachShader(prog, compile(gl.VERTEX_SHADER, VERTEX));
+            gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FRAGMENT));
+            gl.linkProgram(prog);
+            const vao = gl.createVertexArray();
+            const U = {};
+            ["uRes","uTime","uColors","uColorCount","uBackground","uOrigin","uScale","uAngle",
+             "uSpacing","uSpread","uStretch","uSharpness","uHeat","uFill","uHaze","uGrain",
+             "uSeed","uShimmer","uFlow","uCursor","uDrag","uWaves","uIntro","uFade","uOpacity"]
+            .forEach(n => { U[n] = gl.getUniformLocation(prog, n); });
+
+            const probe = document.createElement("canvas"); probe.width = 1; probe.height = 1;
+            const pctx = probe.getContext("2d", { willReadFrequently: true });
+            const colorData = new Float32Array(MAX_COLORS * 3);
+            colors.forEach((c, i) => {
+                pctx.clearRect(0, 0, 1, 1); pctx.fillStyle = c; pctx.fillRect(0, 0, 1, 1);
+                const [r, g, b] = pctx.getImageData(0, 0, 1, 1).data;
+                colorData.set([r / 255, g / 255, b / 255], i * 3);
+            });
+
+            const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+            const state = {
+                time: 0, flow: 0, clock: 0, frame: 0, surge: 0, intro: reduce ? INTRO_SECONDS + 1 : 0,
+                width: 1, height: 1, pointer: { x: 0, y: 0, inside: false },
+                cursor: { x: 0.5, y: 0.5, glow: 0, energy: 0 }, trail: { x: 0.5, y: 0.5 }, drag: { x: 0, y: 0 }, waves: []
+            };
+            const waveData = new Float32Array(MAX_WAVES * 2);
+            let raf = 0, last = 0;
+
+            const render = () => {
+                const w = canvas.width, h = canvas.height, aspect = state.width / state.height;
+                gl.viewport(0, 0, w, h); gl.disable(gl.BLEND); gl.useProgram(prog); gl.bindVertexArray(vao);
+                gl.uniform2f(U.uRes, w, h); gl.uniform1f(U.uTime, state.time);
+                gl.uniform3fv(U.uColors, colorData); gl.uniform1f(U.uColorCount, colors.length);
+                gl.uniform4f(U.uBackground, 0, 0, 0, 0); gl.uniform2f(U.uOrigin, 0.5, 0.08);
+                gl.uniform1f(U.uScale, 1); gl.uniform1f(U.uAngle, 0); gl.uniform1f(U.uSpacing, 1);
+                gl.uniform1f(U.uSpread, 1); gl.uniform1f(U.uStretch, 0.68); gl.uniform1f(U.uSharpness, 1);
+                gl.uniform1f(U.uHeat, 1); gl.uniform1f(U.uFill, 0.3); gl.uniform1f(U.uHaze, 0.025);
+                gl.uniform1f(U.uGrain, 0.25); gl.uniform1f(U.uSeed, state.frame);
+                gl.uniform1f(U.uShimmer, 0); gl.uniform1f(U.uFlow, state.flow);
+                const c = state.cursor;
+                gl.uniform4f(U.uCursor, (c.x - 0.5) * aspect, c.y - 0.08, c.glow * (0.28 + 0.5 * c.energy), c.glow * 0.1);
+                gl.uniform2f(U.uDrag, state.drag.x * aspect, state.drag.y);
+                waveData.fill(0);
+                state.waves.forEach((p, i) => {
+                    const age = state.clock - p.start, life = Math.max(0, Math.min(1, 1 - age / WAVE_SECONDS));
+                    waveData[i * 2] = -0.4 + age * 3.8; waveData[i * 2 + 1] = 0.7 * Math.pow(life, 1.6) * p.strength;
+                });
+                gl.uniform2fv(U.uWaves, waveData);
+                const ramp = Math.min(1, state.intro / INTRO_SECONDS), eased = 1 - (1 - ramp) * (1 - ramp);
+                gl.uniform2f(U.uIntro, ramp >= 1 ? 1000 : -0.6 + eased * 10.6, ramp >= 1 ? 0 : 1 - eased);
+                gl.uniform1f(U.uFade, 0.25); gl.uniform1f(U.uOpacity, 1);
+                gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null);
+            };
+
+            const resize = () => {
+                const width = Math.max(1, container.clientWidth), height = Math.max(1, container.clientHeight);
+                const base = Math.min(window.devicePixelRatio || 1, 2), longest = Math.max(width, height) * base;
+                const ratio = longest > MAX_RENDER_DIM ? (base * MAX_RENDER_DIM) / longest : base;
+                canvas.width = Math.max(1, Math.round(width * ratio));
+                canvas.height = Math.max(1, Math.round(height * ratio));
+                state.width = width; state.height = height; render();
+            };
+
+            const frame = now => {
+                raf = 0; if (document.hidden) return;
+                const dt = last ? Math.min(0.05, (now - last) / 1000) : 0; last = now;
+                if (!reduce) {
+                    state.clock += dt; state.frame = (state.frame + 1) % 4096; state.intro += dt;
+                    state.surge *= Math.exp(-dt / 0.6); state.time += dt * (1 + state.surge * 2.5);
+                    state.flow += dt; state.waves = state.waves.filter(p => state.clock - p.start < WAVE_SECONDS);
+                }
+                const active = state.pointer.inside && !reduce, glowGoal = active ? 1 : 0;
+                if (dt > 0) {
+                    if (active) {
+                        const px = state.pointer.x / state.width, py = 1 - state.pointer.y / state.height;
+                        const follow = 1 - Math.exp(-dt / 0.06);
+                        const sx = (px - state.cursor.x) * follow, sy = (py - state.cursor.y) * follow;
+                        state.cursor.x += sx; state.cursor.y += sy;
+                        state.cursor.energy += (Math.min(1, Math.hypot(sx * (state.width / state.height), sy) / dt * 0.8) - state.cursor.energy) * (1 - Math.exp(-dt / 0.25));
+                    } else state.cursor.energy *= Math.exp(-dt / 0.4);
+                    const lag = 1 - Math.exp(-dt / 0.22);
+                    state.trail.x += (state.cursor.x - state.trail.x) * lag; state.trail.y += (state.cursor.y - state.trail.y) * lag;
+                    state.drag.x = (state.cursor.x - state.trail.x) * 0.7; state.drag.y = (state.cursor.y - state.trail.y) * 0.7;
+                    state.cursor.glow += (glowGoal - state.cursor.glow) * (1 - Math.exp(-dt / (active ? 0.3 : 0.55)));
+                }
+                render();
+                if (!reduce) raf = requestAnimationFrame(frame);
+            };
+
+            window.addEventListener("pointermove", e => {
+                const r = container.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+                state.pointer = { x, y, inside: x >= 0 && y >= 0 && x <= r.width && y <= r.height };
+            }, { passive: true });
+
+            window.addEventListener("pointerdown", e => {
+                if (e.button !== 0 || reduce || e.target.closest("button")) return;
+                const r = container.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+                if (x >= 0 && y >= 0 && x <= r.width && y <= r.height) {
+                    state.surge = Math.min(1.5, state.surge + 1);
+                    state.waves.push({ start: state.clock, strength: 1 });
+                    if (state.waves.length > MAX_WAVES) state.waves.shift();
+                }
+            });
+
+            new ResizeObserver(resize).observe(container);
+            resize();
+            if (!reduce) raf = requestAnimationFrame(frame);
+        })();
+
+        // SoftAurora WebGL2 Hero Background
+        (function initSoftAurora() {
+            const container = document.getElementById("softAuroraContainer");
+            const canvas = document.getElementById("softAuroraCanvas");
+            if (!container || !canvas) return;
+            const gl = canvas.getContext("webgl2", {
+                alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: "high-performance"
+            });
+            if (!gl) return;
+
+            const MAX_PULSES = 4;
+            const VERTEX = `#version 300 es
+const vec2 corners[3] = vec2[3](vec2(-1.0, -1.0), vec2(3.0, -1.0), vec2(-1.0, 3.0));
+void main() { gl_Position = vec4(corners[gl_VertexID], 0.0, 1.0); }`;
+            const FRAGMENT = `#version 300 es
+precision highp float;
+uniform vec2 uResolution; uniform float uFlow; uniform float uHue; uniform float uScale;
+uniform float uBrightness; uniform vec3 uColor1; uniform vec3 uColor2; uniform float uNoiseFreq;
+uniform float uNoiseAmp; uniform float uBandHeight; uniform float uBandSpread; uniform float uOctaveDecay;
+uniform float uLayerOffset; uniform vec2 uShift; uniform vec4 uCursor; uniform vec4 uPulses[${MAX_PULSES}];
+uniform float uSpectrum; uniform float uTilt; uniform vec3 uIntro; uniform float uLightMode; uniform float uOpacity;
+out vec4 fragColor;
+#define TAU 6.28318
+vec3 gradientHash(vec3 p) {
+  p = vec3(dot(p, vec3(127.1, 311.7, 234.6)), dot(p, vec3(269.5, 183.3, 198.3)), dot(p, vec3(169.5, 283.3, 156.9)));
+  vec3 h = fract(sin(p) * 43758.5453123);
+  float phi = acos(2.0 * h.x - 1.0), theta = TAU * h.y;
+  return vec3(cos(theta) * sin(phi), sin(theta) * cos(phi), cos(phi));
+}
+float quinticSmooth(float t) { float t2 = t * t, t3 = t * t2; return 6.0 * t3 * t2 - 15.0 * t2 * t2 + 10.0 * t3; }
+vec3 cosineGradient(float t, vec3 a, vec3 b, vec3 c, vec3 d) { return a + b * cos(TAU * (c * t + d)); }
+float perlin3D(float amplitude, float frequency, float px, float py, float pz) {
+  float x = px * frequency, y = py * frequency;
+  float fx = floor(x), fy = floor(y), fz = floor(pz), cx = ceil(x), cy = ceil(y), cz = ceil(pz);
+  float d000 = dot(gradientHash(vec3(fx,fy,fz)), vec3(x-fx,y-fy,pz-fz)), d100 = dot(gradientHash(vec3(cx,fy,fz)), vec3(x-cx,y-fy,pz-fz));
+  float d010 = dot(gradientHash(vec3(fx,cy,fz)), vec3(x-fx,y-cy,pz-fz)), d110 = dot(gradientHash(vec3(cx,cy,fz)), vec3(x-cx,y-cy,pz-fz));
+  float d001 = dot(gradientHash(vec3(fx,fy,cz)), vec3(x-fx,y-fy,pz-cz)), d101 = dot(gradientHash(vec3(cx,fy,cz)), vec3(x-cx,y-fy,pz-cz));
+  float d011 = dot(gradientHash(vec3(fx,cy,cz)), vec3(x-fx,y-cy,pz-cz)), d111 = dot(gradientHash(vec3(cx,cy,cz)), vec3(x-cx,y-cy,pz-cz));
+  float sx = quinticSmooth(x-fx), sy = quinticSmooth(y-fy), sz = quinticSmooth(pz-fz);
+  return amplitude * mix(mix(mix(d000,d100,sx), mix(d010,d110,sx), sy), mix(mix(d001,d101,sx), mix(d011,d111,sx), sy), sz);
+}
+float auroraGlow(float t, vec2 uv, float bend) {
+  float noiseVal = 0.0, freq = uNoiseFreq, amp = uNoiseAmp; vec2 samplePos = uv * uScale;
+  for (float i = 0.0; i < 3.0; i += 1.0) { noiseVal += perlin3D(amp, freq, samplePos.x, samplePos.y, t); amp *= uOctaveDecay; freq *= 2.0; }
+  float yBand = uv.y * 10.0 - (uBandHeight + bend) * 10.0;
+  return 0.3 * max(exp(uBandSpread * (1.0 - 1.1 * uIntro.y * abs(noiseVal * uIntro.z + yBand))), 0.0);
+}
+vec2 turn(vec2 p, vec2 center) { float c = cos(uTilt), s = sin(uTilt); vec2 d = p - center; return center + vec2(c*d.x - s*d.y, s*d.x + c*d.y); }
+void main() {
+  vec2 uv = gl_FragCoord.xy / uResolution.xy;
+  vec2 center = vec2(0.5 * uResolution.x / uResolution.y, 0.5);
+  vec2 screen = turn(gl_FragCoord.xy / uResolution.y, center), cursor = turn(uCursor.xy, center);
+  vec2 field = screen + uShift; float t = 0.4 * uFlow;
+  float reach = exp(-pow((screen.x - cursor.x) / 0.32, 2.0)) * uCursor.z;
+  float gap = cursor.y + uShift.y - uBandHeight, near = exp(-gap * gap / 0.16), bend = reach * gap * near * 0.55;
+  float pulse = 0.0;
+  for (int i = 0; i < ${MAX_PULSES}; i++) {
+    vec4 wave = uPulses[i]; if (wave.z <= 0.0) continue;
+    float x = (abs(screen.x - turn(wave.xy, center).x) - wave.w * 0.55) / (0.1 + wave.w * 0.06);
+    pulse += wave.z * exp(-x * x);
+  }
+  float boost = (1.0 + reach * near * 0.25 + pulse * 0.65) * uIntro.x;
+  float glow1 = auroraGlow(t, field, bend) * boost, glow2 = auroraGlow(t + uLayerOffset, field, bend) * boost;
+  vec3 g1 = mix(vec3(1.0), cosineGradient(uv.x + uHue * 0.2, vec3(0.5), vec3(0.5), vec3(1.0), vec3(0.3, 0.20, 0.20)), uSpectrum);
+  vec3 g2 = mix(vec3(1.0), cosineGradient(uv.x + uHue * 0.1, vec3(0.5), vec3(0.5), vec3(2.0, 1.0, 0.0), vec3(0.5, 0.20, 0.25)), uSpectrum);
+  vec3 col = (0.99 * glow1 * g1 * uColor1 + 0.99 * glow2 * g2 * uColor2) * uBrightness;
+  float grain = (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0;
+  if (uLightMode > 0.5) {
+    float energy = max(col.r, max(col.g, col.b)); vec3 hue = clamp(col / max(energy, 1e-4), 0.0, 1.0);
+    vec3 avg = (glow1 * uColor1 + glow2 * uColor2) / max(glow1 + glow2, 1e-4);
+    float top = max(avg.r, max(avg.g, avg.b)), spread = top - min(avg.r, min(avg.g, avg.b));
+    float core = smoothstep(0.55, 1.6, energy), depth = 1.25 + 0.45 * core;
+    vec3 tint = mix(avg * 0.82, pow(avg / max(top, 1e-4), vec3(depth + 0.6)), smoothstep(0.04, 0.2, spread));
+    float vivid = smoothstep(0.12, 0.55, 1.0 - min(hue.r, min(hue.g, hue.b))) * smoothstep(0.04, 0.2, spread);
+    vec3 ink = mix(tint, pow(hue, vec3(depth)), vivid) * mix(0.93, 0.8, core);
+    float density = clamp(0.88 * (1.0 - exp(-1.9 * pow(energy, 1.7))) * uOpacity + grain, 0.0, 1.0);
+    fragColor = vec4(ink * density, density);
+  } else {
+    float alpha = clamp(length(col), 0.0, 1.0);
+    fragColor = vec4(clamp(clamp(col, 0.0, 1.0) * alpha + grain, 0.0, alpha) * uOpacity, alpha * uOpacity);
+  }
+}`;
+
+            const compile = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+            const prog = gl.createProgram();
+            gl.attachShader(prog, compile(gl.VERTEX_SHADER, VERTEX));
+            gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FRAGMENT));
+            gl.linkProgram(prog);
+            const vao = gl.createVertexArray();
+            const u = {};
+            const count = gl.getProgramParameter(prog, gl.ACTIVE_UNIFORMS);
+            for (let i = 0; i < count; i++) {
+                const info = gl.getActiveUniform(prog, i);
+                if (info) u[info.name.replace(/\[0\]$/, "")] = gl.getUniformLocation(prog, info.name);
+            }
+
+            const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+            const size = { width: 1, height: 1 }, pointer = { x: 0.5, y: 0.5, inside: false };
+            const mouse = { x: 0.5, y: 0.5, presence: 0 }, pulses = [], pulseData = new Float32Array(MAX_PULSES * 4);
+            let flow = 0, hue = 0, opening = reduced ? 1 : 0, raf = 0, last = 0;
+            const smoother = t => { const x = Math.min(1, Math.max(0, t)); return x * x * x * (x * (x * 6 - 15) + 10); };
+
+            const resize = () => {
+                const rect = container.getBoundingClientRect();
+                const cssW = Math.max(1, rect.width), cssH = Math.max(1, rect.height);
+                const ratio = Math.min(1, Math.max(0.5, 0.35 + 0.04 * 2.5 * 1.5));
+                canvas.width = Math.max(1, Math.round(cssW * ratio));
+                canvas.height = Math.max(1, Math.round(cssH * ratio));
+                size.width = cssW; size.height = cssH;
+            };
+
+            const frame = now => {
+                raf = 0;
+                if (document.hidden) return;
+                const dt = Math.min(0.05, Math.max(0, (now - last) / 1000 || 0));
+                last = Math.max(last, now);
+                const pace = reduced ? 0.35 : 1;
+                flow += dt * 0.6 * pace; hue += dt * 0.6 * pace;
+                if (opening < 1) opening = Math.min(1, opening + dt / 2);
+
+                const tracking = pointer.inside;
+                const follow = 1 - Math.exp(-dt / 0.325);
+                mouse.x += ((tracking ? pointer.x : 0.5) - mouse.x) * follow;
+                mouse.y += ((tracking ? pointer.y : 0.5) - mouse.y) * follow;
+                mouse.presence += ((tracking ? 1 : 0) - mouse.presence) * (1 - Math.exp(-dt / (tracking ? 0.45 : 0.8)));
+
+                for (let i = pulses.length - 1; i >= 0; i--) {
+                    pulses[i].age += dt;
+                    if (pulses[i].age >= 2.6) pulses.splice(i, 1);
+                }
+                pulseData.fill(0);
+                pulses.forEach((p, i) => {
+                    pulseData[i * 4] = p.x; pulseData[i * 4 + 1] = p.y;
+                    pulseData[i * 4 + 2] = smoother(p.age / 0.18) * (1 - smoother((p.age - 0.18) / 2.42));
+                    pulseData[i * 4 + 3] = p.age;
+                });
+
+                const eased = 1 - Math.pow(1 - opening, 3), aspect = size.width / size.height;
+                const isLight = !htmlEl.classList.contains("dark");
+                gl.viewport(0, 0, canvas.width, canvas.height);
+                gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+                gl.useProgram(prog); gl.bindVertexArray(vao);
+                gl.uniform2f(u.uResolution, canvas.width, canvas.height);
+                gl.uniform1f(u.uFlow, flow); gl.uniform1f(u.uHue, hue);
+                gl.uniform1f(u.uScale, 1.5); gl.uniform1f(u.uBrightness, 1.0);
+                gl.uniform3f(u.uColor1, 0.969, 0.969, 0.969); gl.uniform3f(u.uColor2, 0.882, 0.0, 1.0);
+                gl.uniform1f(u.uNoiseFreq, 2.5); gl.uniform1f(u.uNoiseAmp, 1.0);
+                gl.uniform1f(u.uBandHeight, 0.5); gl.uniform1f(u.uBandSpread, 1.0);
+                gl.uniform1f(u.uOctaveDecay, 0.1); gl.uniform1f(u.uLayerOffset, 0.0);
+                gl.uniform2f(u.uShift, (mouse.x - 0.5) * 0.25, (mouse.y - 0.5) * 0.25);
+                gl.uniform4f(u.uCursor, mouse.x * aspect, mouse.y, mouse.presence, 0);
+                gl.uniform4fv(u.uPulses, pulseData);
+                gl.uniform1f(u.uSpectrum, 1.0); gl.uniform1f(u.uTilt, 0.0);
+                gl.uniform3f(u.uIntro, smoother(opening / 0.7), 1 + 3 * (1 - eased) * (1 - eased), 0.25 + 0.75 * eased);
+                gl.uniform1f(u.uLightMode, isLight ? 1 : 0);
+                gl.uniform1f(u.uOpacity, isLight ? 0.55 : 0.75);
+                gl.drawArrays(gl.TRIANGLES, 0, 3);
+                raf = requestAnimationFrame(frame);
+            };
+
+            window.addEventListener("pointermove", e => {
+                const r = container.getBoundingClientRect();
+                pointer.x = (e.clientX - r.left) / Math.max(1, r.width);
+                pointer.y = 1 - (e.clientY - r.top) / Math.max(1, r.height);
+                pointer.inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+            }, { passive: true });
+
+            window.addEventListener("pointerdown", e => {
+                if (reduced || e.target.closest("button, a")) return;
+                const r = container.getBoundingClientRect();
+                if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) {
+                    pulses.push({ x: ((e.clientX - r.left) / Math.max(1, r.width)) * (size.width / size.height), y: 1 - (e.clientY - r.top) / Math.max(1, r.height), age: 0 });
+                    if (pulses.length > MAX_PULSES) pulses.shift();
+                }
+            }, { passive: true });
+
+            new ResizeObserver(resize).observe(container);
+            resize();
+            last = performance.now();
+            raf = requestAnimationFrame(frame);
+        })();
+
+        // TargetCursor
+        (function initTargetCursor() {
+            if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+
+            const CORNER_ANGLES = [0, 90, 180, 270];
+            const QUARTER = Math.PI / 2;
+            const cfg = {
+                targetSelector: ".cursor-target",
+                cursorColor: "#ffffff",
+                spinDuration: 2,
+                hoverDuration: 0.2,
+                parallaxOn: true,
+                hideDefaultCursor: true,
+                size: 36,
+                cornerSize: 12,
+                thickness: 3,
+                padding: 6,
+                matchRadius: true,
+                dotSize: 4,
+                showLabel: true,
+                clickEffect: true
+            };
+
+            const root = document.createElement("div");
+            root.className = "target-cursor";
+            root.setAttribute("aria-hidden", "true");
+            const corners = CORNER_ANGLES.map(() => {
+                const s = document.createElement("span");
+                s.className = "target-cursor__corner";
+                root.appendChild(s);
+                return s;
+            });
+            const dot = document.createElement("span");
+            dot.className = "target-cursor__dot";
+            root.appendChild(dot);
+            const label = document.createElement("span");
+            label.className = "target-cursor__label";
+            root.appendChild(label);
+            document.body.appendChild(root);
+
+            const style = document.createElement("style");
+            document.head.appendChild(style);
+
+            const spring = (state, goal, stiffness, damping, dt) => {
+                const h = dt / 2;
+                for (let i = 0; i < 2; i++) {
+                    state.v += (stiffness * (goal - state.x) - damping * state.v) * h;
+                    state.x += state.v * h;
+                }
+            };
+
+            const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            const pointer = { x: 0, y: 0, inside: false, seen: false, pressed: false };
+            const centerX = { x: 0, v: 0 }, centerY = { x: 0, v: 0 };
+            const halfW = { x: 0, v: 0 }, halfH = { x: 0, v: 0 };
+            const radius = { x: 0, v: 0 }, turn = { x: 0, v: 0 };
+            const lock = { x: 0, v: 0 }, press = { x: 0, v: 0 }, presence = { x: 0, v: 0 };
+            let target = null, targetRadius = 0, quarter = 0, spinSpeed = 0, raf = 0, last = 0, lastLabel = "";
+
+            const hideCursor = () => {
+                const rule = cfg.hideDefaultCursor && pointer.inside ? "html, html * { cursor: none !important; }" : "";
+                if (style.textContent !== rule) style.textContent = rule;
+            };
+
+            const findTarget = (x, y, el) => {
+                const node = el || document.elementFromPoint(x, y);
+                return node?.closest?.(cfg.targetSelector) || null;
+            };
+
+            const lockOn = next => {
+                if (next === target) return;
+                target = next;
+                if (target) {
+                    quarter = Math.round(turn.x / QUARTER);
+                    targetRadius = parseFloat(getComputedStyle(target).borderTopLeftRadius) || 0;
+                    spinSpeed = 0;
+                }
+            };
+
+            const frame = now => {
+                raf = 0;
+                const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
+                last = now;
+
+                if (target && !target.isConnected) lockOn(null);
+                const rect = target ? target.getBoundingClientRect() : null;
+                const locked = !!rect && pointer.inside;
+                const snapW = 4.6 / cfg.hoverDuration, snapK = snapW * snapW, snapC = 2 * 0.62 * snapW;
+
+                spring(presence, pointer.inside ? 1 : 0, 260, 32, dt);
+                spring(lock, locked ? 1 : 0, snapK, 2 * snapW, dt);
+                spring(press, pointer.pressed && cfg.clickEffect ? 1 : 0, 900, 40, dt);
+
+                let goalX = pointer.x, goalY = pointer.y, goalW = cfg.size / 2, goalH = cfg.size / 2;
+                let goalR = Math.min(2, cfg.cornerSize / 4);
+                if (locked) {
+                    const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+                    const lean = cfg.parallaxOn ? 0.08 : 0;
+                    goalX = cx + (pointer.x - cx) * lean;
+                    goalY = cy + (pointer.y - cy) * lean;
+                    const odd = Math.abs(quarter) % 2 === 1;
+                    const w = rect.width / 2 + cfg.padding, h = rect.height / 2 + cfg.padding;
+                    goalW = odd ? h : w; goalH = odd ? w : h;
+                    goalR = cfg.matchRadius ? Math.min(targetRadius + Math.max(0, cfg.padding), cfg.cornerSize) : 0;
+                }
+
+                if (!pointer.inside && presence.x < 0.01) pointer.seen = false;
+                if (!pointer.seen) {
+                    centerX.x = goalX; centerY.x = goalY; halfW.x = goalW; halfH.x = goalH;
+                    pointer.seen = pointer.inside;
+                }
+
+                const follow = locked ? snapK : 2200, followC = locked ? snapC : 2 * Math.sqrt(2200);
+                spring(centerX, goalX, follow, followC, dt);
+                spring(centerY, goalY, follow, followC, dt);
+                spring(halfW, goalW, snapK, snapC, dt);
+                spring(halfH, goalH, snapK, snapC, dt);
+                spring(radius, goalR, snapK, 2 * snapW, dt);
+
+                if (locked) {
+                    spring(turn, quarter * QUARTER, snapK, snapC, dt);
+                } else {
+                    const speed = cfg.spinDuration > 0 && !reduce ? (Math.PI * 2) / cfg.spinDuration : 0;
+                    spinSpeed += (speed - spinSpeed) * (1 - Math.exp(-dt * 3));
+                    turn.v = spinSpeed; turn.x += spinSpeed * dt;
+                }
+
+                const squeeze = 1 - press.x * 0.14, cos = Math.cos(turn.x), sin = Math.sin(turn.x);
+                const w = Math.max(0, halfW.x) * squeeze, h = Math.max(0, halfH.x) * squeeze;
+                const local = [[-w, -h], [w, -h], [w, h], [-w, h]];
+                const r = Math.max(0, Math.min(radius.x, cfg.cornerSize)), degrees = (turn.x * 180) / Math.PI;
+                let left = Infinity, top = Infinity;
+
+                corners.forEach((corner, i) => {
+                    const [lx, ly] = local[i];
+                    const x = centerX.x + lx * cos - ly * sin, y = centerY.x + lx * sin + ly * cos;
+                    left = Math.min(left, x); top = Math.min(top, y);
+                    corner.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) rotate(${(CORNER_ANGLES[i] + degrees).toFixed(2)}deg)`;
+                    corner.style.width = `${cfg.cornerSize}px`;
+                    corner.style.height = `${cfg.cornerSize}px`;
+                    corner.style.borderWidth = `${cfg.thickness}px 0 0 ${cfg.thickness}px`;
+                    corner.style.borderTopLeftRadius = `${r.toFixed(2)}px`;
+                });
+
+                const dotScale = 1 - press.x * 0.35;
+                dot.style.transform = `translate3d(${pointer.x}px, ${pointer.y}px, 0) translate(-50%, -50%) scale(${dotScale.toFixed(3)})`;
+                dot.style.width = `${cfg.dotSize}px`; dot.style.height = `${cfg.dotSize}px`;
+
+                const text = cfg.showLabel && target ? target.getAttribute("data-cursor-label") || "" : "";
+                if (text && text !== lastLabel) label.textContent = text;
+                if (text) lastLabel = text;
+                const shown = text ? Math.max(0, Math.min(1, lock.x)) : 0;
+                label.style.transform = `translate3d(${left.toFixed(2)}px, ${(top - 8).toFixed(2)}px, 0) translateY(-100%) translateY(${((1 - shown) * 4).toFixed(2)}px)`;
+                label.style.opacity = shown.toFixed(3);
+                root.style.opacity = Math.max(0, Math.min(1, presence.x)).toFixed(3);
+
+                const resting = !pointer.inside && presence.x < 0.002 && Math.abs(presence.v) < 0.002 && Math.abs(lock.x) < 0.002 && Math.abs(press.x) < 0.002;
+                const spinning = pointer.inside && !locked && spinSpeed > 0.0001;
+                const moving = Math.abs(centerX.v) + Math.abs(centerY.v) + Math.abs(halfW.v) + Math.abs(halfH.v) + Math.abs(turn.v) > 0.01 ||
+                    Math.abs(goalX - centerX.x) + Math.abs(goalY - centerY.x) > 0.05 ||
+                    Math.abs(lock.v) + Math.abs(press.v) + Math.abs(presence.v) > 0.001;
+                if (!resting && (spinning || moving || locked)) raf = requestAnimationFrame(frame);
+                else last = 0;
+            };
+
+            const wake = () => { if (!raf) raf = requestAnimationFrame(frame); };
+
+            window.addEventListener("pointermove", e => {
+                if (e.pointerType && e.pointerType !== "mouse") return;
+                pointer.x = e.clientX; pointer.y = e.clientY;
+                if (!pointer.inside) { pointer.inside = true; hideCursor(); }
+                lockOn(findTarget(pointer.x, pointer.y, e.target));
+                wake();
+            }, { passive: true });
+
+            window.addEventListener("pointerdown", e => {
+                if (e.pointerType && e.pointerType !== "mouse") return;
+                pointer.pressed = true; wake();
+            }, { passive: true });
+
+            window.addEventListener("pointerup", () => { pointer.pressed = false; wake(); }, { passive: true });
+
+            const onLeave = () => {
+                pointer.inside = false; pointer.pressed = false;
+                lockOn(null); hideCursor(); wake();
+            };
+            document.documentElement.addEventListener("pointerleave", onLeave);
+            window.addEventListener("blur", onLeave);
+            window.addEventListener("scroll", () => {
+                if (!pointer.inside) return;
+                lockOn(findTarget(pointer.x, pointer.y)); wake();
+            }, { passive: true, capture: true });
+        })();
+    </script>
+</body>
+</html>
