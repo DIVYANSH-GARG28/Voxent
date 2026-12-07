@@ -120,6 +120,65 @@
             border-color: var(--primary);
         }
 
+        /* Custom Lamp Theme Switch */
+        .l {
+            font-size: 20px;
+            background-color: rgba(0,0,0,0.7);
+            border: 1px solid var(--border);
+            border-radius: 0.75em;
+            box-shadow: 0.125em 0.125em 0 0.125em rgba(0,0,0,0.3) inset;
+            color: #fdea7b;
+            display: inline-flex;
+            align-items: center;
+            margin: 0;
+            padding: 0.15em;
+            width: 3em;
+            height: 1.5em;
+            cursor: pointer;
+            transition: background-color 0.1s 0.3s ease-out, box-shadow 0.1s 0.3s ease-out;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+        }
+        .l:before, .l:after { content: ""; display: block; }
+        .l:before {
+            background-color: #d7d7d7;
+            border-radius: 50%;
+            width: 1.2em;
+            height: 1.2em;
+            transition: background-color 0.1s 0.3s ease-out, transform 0.3s ease-out;
+            z-index: 1;
+        }
+        .l:after {
+            background:
+                linear-gradient(transparent 50%, rgba(0,0,0,0.15) 0) 0 50% / 50% 100%,
+                repeating-linear-gradient(90deg,#bbb 0,#bbb,#bbb 20%,#999 20%,#999 40%) 0 50% / 50% 100%,
+                radial-gradient(circle at 50% 50%,#888 25%, transparent 26%);
+            background-repeat: no-repeat;
+            border: 0.25em solid transparent;
+            border-left: 0.4em solid #d8d8d8;
+            border-right: 0 solid transparent;
+            transition: border-left-color 0.1s 0.3s ease-out, transform 0.3s ease-out;
+            transform: translateX(-22.5%);
+            transform-origin: 25% 50%;
+            width: 1.2em;
+            height: 1em;
+        }
+        .l:checked {
+            background-color: rgba(0,0,0,0.45);
+            box-shadow: 0.125em 0.125em 0 0.125em rgba(0,0,0,0.1) inset;
+        }
+        .l:checked:before {
+            background-color: currentColor;
+            transform: translateX(125%);
+        }
+        .l:checked:after {
+            border-left-color: currentColor;
+            transform: translateX(-2.5%) rotateY(180deg);
+        }
+        .l:focus { outline: 0; }
+        html.dark .l { background-color: rgba(255,255,255,0.1); }
+
         /* Main Container */
         .container {
             width: 100%;
@@ -424,6 +483,24 @@
             box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
         }
 
+        .light-rays {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .light-rays__canvas {
+            position: absolute;
+            inset: 0;
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
         .close-btn {
             position: absolute;
             top: 12px;
@@ -453,56 +530,31 @@
         .lamp-cones-stage {
             position: relative;
             width: 100%;
-            min-height: 120px;
+            min-height: 28px;
             display: flex;
             align-items: flex-start;
             justify-content: center;
-            -webkit-mask-image: radial-gradient(ellipse 70% 75% at 50% 25%, black 45%, transparent);
-            mask-image: radial-gradient(ellipse 70% 75% at 50% 25%, black 45%, transparent);
             pointer-events: none;
         }
 
         .lamp-line {
             position: absolute;
-            top: 0;
-            height: 2px;
+            top: -40px;
+            height: 2.5px;
             width: 0;
             opacity: 0;
             background: linear-gradient(90deg, transparent, var(--lamp-color), transparent);
-            box-shadow: 0 0 18px 2px var(--lamp-glow);
+            box-shadow: 0 0 20px 3px var(--lamp-glow);
             transition: width 0.7s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.5s ease;
         }
 
-        .lamp-cone-left, .lamp-cone-right {
-            position: absolute;
-            top: 2px;
-            width: 0;
-            height: 120px;
-            opacity: 0;
-            transition: width 0.75s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s ease;
-        }
-
-        .lamp-cone-left {
-            right: 50%;
-            background: conic-gradient(from 180deg at 100% 0%, transparent 0deg, var(--lamp-cone) 70deg);
-            filter: blur(14px);
-        }
-
-        .lamp-cone-right {
-            left: 50%;
-            background: conic-gradient(from 110deg at 0% 0%, var(--lamp-cone) 0deg, transparent 70deg);
-            filter: blur(14px);
-        }
-
-        .modal-backdrop.open .lamp-line { width: 240px; opacity: 1; }
-        .modal-backdrop.open .lamp-cone-left,
-        .modal-backdrop.open .lamp-cone-right { width: 180px; opacity: 1; }
+        .modal-backdrop.open .lamp-line { width: 260px; opacity: 1; }
 
         .lamp-content {
             position: relative;
             z-index: 10;
             width: 100%;
-            margin-top: -64px;
+            margin-top: 0;
             text-align: center;
         }
 
@@ -691,10 +743,7 @@
             <span>Voxent</span>
         </div>
         <div class="nav-actions">
-            <button id="themeToggle" class="btn" type="button" aria-label="Toggle theme">
-                <span id="themeIcon">☀️</span>
-                <span id="themeLabel">Light</span>
-            </button>
+            <input id="themeToggle" class="l" type="checkbox" aria-label="Toggle light and dark theme" />
             <button id="openLoginBtn" class="btn btn-primary" type="button">Try Voxent</button>
         </div>
     </header>
@@ -763,12 +812,13 @@
     <!-- Login Modal with Velora Lamp UI -->
     <div id="loginModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="lampTitle">
         <div class="lamp-card">
+            <div id="loginLightRays" class="light-rays" aria-hidden="true">
+                <canvas id="loginLightRaysCanvas" class="light-rays__canvas"></canvas>
+            </div>
             <button id="closeLoginBtn" class="close-btn" type="button" aria-label="Close login modal">&times;</button>
             <div class="lamp-wrapper">
                 <div class="lamp-cones-stage">
                     <div class="lamp-line"></div>
-                    <div class="lamp-cone-left"></div>
-                    <div class="lamp-cone-right"></div>
                 </div>
                 <div class="lamp-content">
                     <h2 id="lampTitle" class="lamp-title">Sign in to Voxent</h2>
@@ -826,19 +876,14 @@
     <script>
         const htmlEl = document.documentElement;
         const themeToggle = document.getElementById("themeToggle");
-        const themeIcon = document.getElementById("themeIcon");
-        const themeLabel = document.getElementById("themeLabel");
         const loginModal = document.getElementById("loginModal");
 
         function updateThemeUI() {
-            const isDark = htmlEl.classList.contains("dark");
-            themeIcon.textContent = isDark ? "☀️" : "🌙";
-            themeLabel.textContent = isDark ? "Light" : "Dark";
+            themeToggle.checked = !htmlEl.classList.contains("dark");
         }
 
-        themeToggle.addEventListener("click", () => {
-            htmlEl.classList.toggle("dark");
-            updateThemeUI();
+        themeToggle.addEventListener("change", () => {
+            htmlEl.classList.toggle("dark", !themeToggle.checked);
         });
 
         ["openLoginBtn", "heroStartBtn", "bannerTryBtn"].forEach(id => {
@@ -1451,6 +1496,155 @@ void main() {
                 if (!pointer.inside) return;
                 lockOn(findTarget(pointer.x, pointer.y)); wake();
             }, { passive: true, capture: true });
+        })();
+
+        // LightRays inside Login Modal
+        (function initLoginLightRays() {
+            const container = document.getElementById("loginLightRays");
+            const canvas = document.getElementById("loginLightRaysCanvas");
+            if (!container || !canvas) return;
+            const gl = canvas.getContext("webgl2", {
+                alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: "high-performance"
+            });
+            if (!gl) return;
+
+            const MAX_PULSES = 4;
+            const VERTEX = `#version 300 es
+const vec2 corners[3] = vec2[3](vec2(-1.0, -1.0), vec2(3.0, -1.0), vec2(-1.0, 3.0));
+void main() { gl_Position = vec4(corners[gl_VertexID], 0.0, 1.0); }`;
+            const FRAGMENT = `#version 300 es
+precision highp float;
+uniform vec2 uResolution; uniform float uScale; uniform float uTime; uniform vec2 uSource; uniform vec2 uAim;
+uniform float uReach; uniform vec3 uColor; uniform float uSpread; uniform float uLength; uniform float uFade;
+uniform float uSaturation; uniform float uPulsating; uniform float uNoise; uniform float uDistortion;
+uniform float uDensity; uniform float uSharpness; uniform float uGlow; uniform float uHaze;
+uniform float uAtmosphere; uniform float uIntensity; uniform vec4 uShadow; uniform vec4 uPulses[${MAX_PULSES}];
+uniform vec2 uIntro; uniform float uLight; uniform float uOpacity;
+out vec4 fragColor;
+float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float valueNoise(vec2 p) {
+  vec2 i = floor(p), f = p - i, w = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), w.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), w.x), w.y);
+}
+float shape(float strength, float width) {
+  float edge = max(mix(0.5, 0.08, uSharpness), width);
+  return mix(strength, smoothstep(0.62 - edge, 0.62 + edge, strength), uSharpness);
+}
+void main() {
+  vec2 coord = vec2(gl_FragCoord.x, uResolution.y - gl_FragCoord.y) / uScale;
+  vec2 delta = coord - uSource;
+  float distance = length(delta);
+  vec2 dir = delta / max(distance, 1e-4);
+  float cosAngle = dot(dir, uAim);
+  float angle = cosAngle + uDistortion * sin(uTime * 2.0 + distance * 0.02) * 0.2;
+  float slope = fwidth(angle), depth = distance / uReach;
+  float source = exp(-depth * depth * 9.0) * 0.9 + exp(-depth * 3.2) * 0.25;
+  float glowLight = uGlow * source * smoothstep(-0.2, 0.6, cosAngle);
+  float spread = pow(max(angle, 0.0), 1.0 / uSpread);
+  float lengthFalloff = clamp(1.0 - distance / (uReach * uLength), 0.0, 1.0);
+  float fadeFalloff = clamp(1.0 - distance / (uReach * uFade), 0.5, 1.0);
+  float envelope = spread * lengthFalloff * fadeFalloff;
+  float reveal = uIntensity * uIntro.y * (1.0 - smoothstep(uIntro.x - 0.35, uIntro.x, depth));
+  if ((envelope * 1.6 + glowLight) * reveal < 0.0015) { fragColor = vec4(0.0); return; }
+  float pA = angle * 36.2214 * uDensity + uTime * 1.5, pB = -angle * 21.11349 * uDensity + uTime * 1.5;
+  float pC = angle * 22.3991 * uDensity + uTime * 1.1, pD = -angle * 18.0234 * uDensity + uTime * 1.1;
+  float sA = clamp(0.75 + 0.15 * sin(pA) + 0.2 * cos(pB), 0.0, 1.0);
+  float sB = clamp(0.75 + 0.15 * sin(pC) + 0.2 * cos(pD), 0.0, 1.0);
+  float wA = abs(0.15 * 36.2214 * cos(pA) + 0.2 * 21.11349 * sin(pB)) * uDensity * slope;
+  float wB = abs(0.15 * 22.3991 * cos(pC) + 0.2 * 18.0234 * sin(pD)) * uDensity * slope;
+  float rayLight = envelope * (0.5 * shape(sA, wA) + 0.4 * shape(sB, wB));
+  if (uHaze > 0.0) {
+    float around = atan(uAim.x * dir.y - uAim.y * dir.x, cosAngle);
+    vec2 drift = vec2(around * 2.2 + uTime * 0.035, depth * 2.6 - uTime * 0.11);
+    float fog = 0.65 * valueNoise(drift * vec2(3.0, 1.0)) + 0.35 * valueNoise(drift * vec2(7.0, 2.3) + 4.1);
+    rayLight *= mix(1.0, 0.25 + 1.2 * fog, uHaze);
+  }
+  float light = (rayLight + glowLight) * reveal;
+  float near = clamp(1.2 - distance / (uResolution.y / uScale), 0.0, 1.0);
+  vec3 tint = mix(vec3(0.9), vec3(0.1, 0.3, 0.5) + near * vec3(0.8, 0.6, 0.5), uAtmosphere);
+  float gray = dot(tint, vec3(0.299, 0.587, 0.114));
+  vec3 hue = max(mix(vec3(gray), tint, uSaturation), 0.0) * uColor;
+  float grain = (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0;
+  if (uLight > 0.5) {
+    vec3 color = hue * light; float energy = max(color.r, max(color.g, color.b));
+    vec3 tone = clamp(1.0 - (1.0 - hue / max(max(hue.r, max(hue.g, hue.b)), 1e-4)) * 1.8, 0.0, 1.0);
+    float density = clamp(0.82 * (1.0 - exp(-1.5 * energy * energy)) * uOpacity + grain, 0.0, 1.0);
+    fragColor = vec4(tone * 0.72 * density, density);
+    return;
+  }
+  float level = light < 0.75 ? light : 0.75 + 0.25 * (1.0 - exp(-(light - 0.75) / 0.25));
+  vec3 shown = clamp(hue * level, 0.0, 1.0) * level;
+  fragColor = vec4(clamp(shown + grain, 0.0, level) * uOpacity, level * uOpacity);
+}`;
+
+            const compile = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+            const prog = gl.createProgram();
+            gl.attachShader(prog, compile(gl.VERTEX_SHADER, VERTEX));
+            gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FRAGMENT));
+            gl.linkProgram(prog);
+            const vao = gl.createVertexArray();
+            const u = {};
+            const count = gl.getProgramParameter(prog, gl.ACTIVE_UNIFORMS);
+            for (let i = 0; i < count; i++) {
+                const info = gl.getActiveUniform(prog, i);
+                if (info) u[info.name.replace(/\[0\]$/, "")] = gl.getUniformLocation(prog, info.name);
+            }
+
+            const size = { width: 1, height: 1, ratio: 1 };
+            const pointer = { x: 0.5, y: 0.5, seen: false }, aim = { x: 0.5, y: 0.5 };
+            let time = 0, last = performance.now();
+
+            const resize = () => {
+                const rect = container.getBoundingClientRect();
+                const cssW = Math.max(1, rect.width), cssH = Math.max(1, rect.height);
+                const ratio = Math.min(window.devicePixelRatio || 1, 2);
+                canvas.width = Math.max(1, Math.round(cssW * ratio));
+                canvas.height = Math.max(1, Math.round(cssH * ratio));
+                size.width = cssW; size.height = cssH; size.ratio = ratio;
+            };
+            new ResizeObserver(resize).observe(container);
+            resize();
+
+            container.parentElement.addEventListener("pointermove", e => {
+                const r = container.getBoundingClientRect();
+                pointer.x = (e.clientX - r.left) / Math.max(1, r.width);
+                pointer.y = (e.clientY - r.top) / Math.max(1, r.height);
+                pointer.seen = true;
+            }, { passive: true });
+
+            const loop = now => {
+                const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
+                if (loginModal.classList.contains("open")) {
+                    time += dt;
+                    const steer = 1 - Math.exp(-dt / 0.2);
+                    aim.x += ((pointer.seen ? pointer.x : 0.5) - aim.x) * steer;
+                    aim.y += ((pointer.seen ? pointer.y : 0.5) - aim.y) * steer;
+                    const w = size.width, h = size.height, sx = 0.5 * w, sy = -0.35 * h;
+                    const mx = aim.x * w - sx, my = aim.y * h - sy, ml = Math.hypot(mx, my) || 1;
+                    const bx = (mx / ml) * 0.15, by = 1 + (my / ml - 1) * 0.15, bl = Math.hypot(bx, by) || 1;
+                    const isLight = !htmlEl.classList.contains("dark");
+
+                    gl.viewport(0, 0, canvas.width, canvas.height);
+                    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+                    gl.useProgram(prog); gl.bindVertexArray(vao);
+                    gl.uniform2f(u.uResolution, canvas.width, canvas.height);
+                    gl.uniform1f(u.uScale, size.ratio); gl.uniform1f(u.uTime, time);
+                    gl.uniform2f(u.uSource, sx, sy); gl.uniform2f(u.uAim, bx / bl, by / bl);
+                    gl.uniform1f(u.uReach, Math.max(w, h));
+                    gl.uniform3f(u.uColor, 0.22, 0.74, 0.97);
+                    gl.uniform1f(u.uSpread, 1.15); gl.uniform1f(u.uLength, 2.5); gl.uniform1f(u.uFade, 1.0);
+                    gl.uniform1f(u.uSaturation, 1.0); gl.uniform1f(u.uPulsating, 0); gl.uniform1f(u.uNoise, 0);
+                    gl.uniform1f(u.uDistortion, 0); gl.uniform1f(u.uDensity, 1.0); gl.uniform1f(u.uSharpness, 0.35);
+                    gl.uniform1f(u.uGlow, 0.6); gl.uniform1f(u.uHaze, 0.25); gl.uniform1f(u.uAtmosphere, 1.0);
+                    gl.uniform1f(u.uIntensity, 1.0); gl.uniform4f(u.uShadow, 0, 0, 0, 16);
+                    gl.uniform2f(u.uIntro, 2.6, 1.0);
+                    gl.uniform1f(u.uLight, isLight ? 1 : 0);
+                    gl.uniform1f(u.uOpacity, isLight ? 0.45 : 0.7);
+                    gl.drawArrays(gl.TRIANGLES, 0, 3);
+                }
+                requestAnimationFrame(loop);
+            };
+            requestAnimationFrame(loop);
         })();
     </script>
 </body>

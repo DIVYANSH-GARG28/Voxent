@@ -58,6 +58,65 @@
             font-weight: 500;
             cursor: pointer;
         }
+
+        /* Custom Lamp Theme Switch */
+        .l {
+            font-size: 20px;
+            background-color: rgba(0,0,0,0.7);
+            border: 1px solid var(--border);
+            border-radius: 0.75em;
+            box-shadow: 0.125em 0.125em 0 0.125em rgba(0,0,0,0.3) inset;
+            color: #fdea7b;
+            display: inline-flex;
+            align-items: center;
+            margin: 0;
+            padding: 0.15em;
+            width: 3em;
+            height: 1.5em;
+            cursor: pointer;
+            transition: background-color 0.1s 0.3s ease-out, box-shadow 0.1s 0.3s ease-out;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+        }
+        .l:before, .l:after { content: ""; display: block; }
+        .l:before {
+            background-color: #d7d7d7;
+            border-radius: 50%;
+            width: 1.2em;
+            height: 1.2em;
+            transition: background-color 0.1s 0.3s ease-out, transform 0.3s ease-out;
+            z-index: 1;
+        }
+        .l:after {
+            background:
+                linear-gradient(transparent 50%, rgba(0,0,0,0.15) 0) 0 50% / 50% 100%,
+                repeating-linear-gradient(90deg,#bbb 0,#bbb,#bbb 20%,#999 20%,#999 40%) 0 50% / 50% 100%,
+                radial-gradient(circle at 50% 50%,#888 25%, transparent 26%);
+            background-repeat: no-repeat;
+            border: 0.25em solid transparent;
+            border-left: 0.4em solid #d8d8d8;
+            border-right: 0 solid transparent;
+            transition: border-left-color 0.1s 0.3s ease-out, transform 0.3s ease-out;
+            transform: translateX(-22.5%);
+            transform-origin: 25% 50%;
+            width: 1.2em;
+            height: 1em;
+        }
+        .l:checked {
+            background-color: rgba(0,0,0,0.45);
+            box-shadow: 0.125em 0.125em 0 0.125em rgba(0,0,0,0.1) inset;
+        }
+        .l:checked:before {
+            background-color: currentColor;
+            transform: translateX(125%);
+        }
+        .l:checked:after {
+            border-left-color: currentColor;
+            transform: translateX(-2.5%) rotateY(180deg);
+        }
+        .l:focus { outline: 0; }
+        html.dark .l { background-color: rgba(255,255,255,0.1); }
         .main {
             position: relative;
             z-index: 10;
@@ -254,7 +313,7 @@
             <span>Voxent</span>
         </div>
         <div class="nav-actions">
-            <button id="themeToggle" class="btn" type="button">☀️ Light</button>
+            <input id="themeToggle" class="l" type="checkbox" aria-label="Toggle light and dark theme" />
             <a href="index.html" class="btn" style="text-decoration: none;">Back</a>
         </div>
     </header>
@@ -299,12 +358,10 @@
         const htmlEl = document.documentElement;
         const themeToggle = document.getElementById("themeToggle");
         function updateTheme() {
-            const isDark = htmlEl.classList.contains("dark");
-            themeToggle.textContent = isDark ? "☀️ Light" : "🌙 Dark";
+            themeToggle.checked = !htmlEl.classList.contains("dark");
         }
-        themeToggle.addEventListener("click", () => {
-            htmlEl.classList.toggle("dark");
-            updateTheme();
+        themeToggle.addEventListener("change", () => {
+            htmlEl.classList.toggle("dark", !themeToggle.checked);
         });
         updateTheme();
 
@@ -430,10 +487,29 @@
             const transcriptEl = document.getElementById("voiceTranscript");
             const responseEl = document.getElementById("geminiResponse");
             const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+            const synthesis = window.speechSynthesis;
+            const chatHistory = [];
             let recognition = null;
             let finalText = "";
 
+            function speakResponse(text) {
+                if (!synthesis || !text) return;
+                synthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.voice = synthesis.getVoices().find(v => v.name.includes("Google") || v.lang === "en-US") || null;
+                utterance.onstart = () => {
+                    statusEl.textContent = "Voxent Speaking...";
+                    window.voxentVoiceLevel = 0.65;
+                };
+                utterance.onend = () => {
+                    window.voxentVoiceLevel = 0;
+                    statusEl.textContent = "Session active • Disposable key loaded in memory";
+                };
+                synthesis.speak(utterance);
+            }
+
             function startSpeech() {
+                if (synthesis) synthesis.cancel();
                 if (!SpeechRec) {
                     transcriptEl.classList.remove("empty");
                     transcriptEl.textContent = "Speech recognition not supported in this browser.";
@@ -459,6 +535,12 @@
                         transcriptEl.textContent = shown;
                     }
                 };
+                recognition.onerror = e => {
+                    if (e.error !== "no-speech" && e.error !== "aborted") {
+                        transcriptEl.classList.remove("empty");
+                        transcriptEl.textContent = `Mic/Speech error: ${e.error}`;
+                    }
+                };
                 recognition.start();
             }
 
@@ -475,19 +557,49 @@
                     responseEl.textContent = "No Gemini API key found in session. Please login again.";
                     return;
                 }
+                chatHistory.push({ role: "user", parts: [{ text: prompt }] });
                 responseEl.classList.remove("empty");
                 responseEl.textContent = "Thinking...";
+                statusEl.textContent = "Voxent Thinking...";
                 try {
-                    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
-                    });
-                    const data = await res.json();
-                    const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || data?.error?.message || "No response.";
+                    const userName = sessionStorage.getItem("voxent_name") || "User";
+                    let reply = "";
+                    let ok = false;
+                    if (window.location.protocol.startsWith("http")) {
+                        const res = await fetch("/api/chat", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ messages: chatHistory, api_key: apiKey, user_name: userName })
+                        });
+                        const data = await res.json();
+                        ok = res.ok && !!data.response;
+                        reply = data.response || data.error || "No response.";
+                    } else {
+                        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({
+                                systemInstruction: {
+                                    parts: [{ text: `You are Voxent, a helpful personal AI voice assistant speaking with ${userName}. Keep responses concise, natural, and conversational for voice output.` }]
+                                },
+                                contents: chatHistory
+                            })
+                        });
+                        const data = await res.json();
+                        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                        ok = res.ok && !!text;
+                        reply = text || data?.error?.message || "No response.";
+                    }
+                    if (ok) {
+                        chatHistory.push({ role: "model", parts: [{ text: reply }] });
+                        speakResponse(reply);
+                    } else {
+                        statusEl.textContent = "Session active • Disposable key loaded in memory";
+                    }
                     responseEl.textContent = reply;
                 } catch (err) {
                     responseEl.textContent = "Error contacting Gemini API.";
+                    statusEl.textContent = "Session active • Disposable key loaded in memory";
                 }
             }
 
